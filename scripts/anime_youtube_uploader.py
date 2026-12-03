@@ -9,9 +9,11 @@ Uses YouTube Data API v3 OAuth credentials from environment variables:
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -170,9 +172,115 @@ def ensure_upload_cadence(
 
     log(f"⏸️ [CadenceManager] Strict {cadence_hours:.0f}-hour cadence window not yet reached. Last upload: {last_str}.")
     log(f"🎯 [CadenceManager] Next upload permitted at: {next_str} (in {rem_h:.2f} hours).")
+    log("📌 [CadenceManager] Deferring upload to preserve the minimum gap between uploads.")
     return False, next_allowed, remaining
-    log("📌 [CadenceManager] Deferring upload to preserve exactly 24 hours gap between uploads.")
-    return False, next_allowed, remaining
+
+
+# ---------------------------------------------------------------------------
+# Fixed daily upload slot: 8:00 PM America/New_York (DST-aware via zoneinfo).
+# 20:00 EST = 01:00 UTC next day (6:30 AM IST); 20:00 EDT = 00:00 UTC next day.
+# ---------------------------------------------------------------------------
+UPLOAD_SLOT_TZ = "America/New_York"
+UPLOAD_SLOT_HOUR = 20
+UPLOAD_SLOT_MINUTE = 0
+UPLOAD_SLOT_TOLERANCE_MIN = 20.0   # upload must land within slot ± 20 min
+UPLOAD_SLOT_MAX_WAIT_MIN = 150.0   # longest the gate will sleep inside a run
+SLOT_MIN_GAP_HOURS = 20.0          # never two uploads within 20h, even in slot mode
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+def upload_slot_enabled() -> bool:
+    return os.environ.get("UPLOAD_SLOT_DISABLED", "false").lower() != "true"
+
+
+def compute_upload_slot(
+    now: datetime | None = None,
+    tz_name: str = UPLOAD_SLOT_TZ,
+    hour: int = UPLOAD_SLOT_HOUR,
+    minute: int = UPLOAD_SLOT_MINUTE,
+    tolerance_minutes: float = UPLOAD_SLOT_TOLERANCE_MIN,
+) -> datetime:
+    """Returns (in UTC) the next daily slot whose tolerance window has not yet closed.
+
+    The slot is a local wall-clock time in tz_name, so DST shifts move it in UTC
+    (20:00 New York is 00:00 UTC in summer and 01:00 UTC in winter).
+    """
+    now_utc = now or datetime.now(timezone.utc)
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    tz = ZoneInfo(tz_name)
+    local_day = now_utc.astimezone(tz).date()
+    tol = timedelta(minutes=tolerance_minutes)
+    for offset in (-1, 0, 1):
+        d = local_day + timedelta(days=offset)
+        slot = datetime(d.year, d.month, d.day, hour, minute, tzinfo=tz).astimezone(timezone.utc)
+        if now_utc <= slot + tol:
+            return slot
+    d = local_day + timedelta(days=2)
+    return datetime(d.year, d.month, d.day, hour, minute, tzinfo=tz).astimezone(timezone.utc)
+
+
+def slot_cadence_hours(cadence_hours: float) -> float:
+    """A fixed local daily slot is 23h-25h apart in UTC (DST) and jitters ± tolerance,
+    so a minimum over 23h would block the slot itself. In slot mode such a minimum
+    becomes SLOT_MIN_GAP_HOURS: the daily slot passes, two uploads within 20h do not."""
+    if cadence_hours > 23.0:
+        return SLOT_MIN_GAP_HOURS
+    return cadence_hours
+
+
+def wait_for_upload_slot(
+    now: datetime | None = None,
+    max_wait_minutes: float | None = None,
+    tolerance_minutes: float | None = None,
+    sleep_fn=time.sleep,
+    tz_name: str = UPLOAD_SLOT_TZ,
+    hour: int = UPLOAD_SLOT_HOUR,
+    minute: int = UPLOAD_SLOT_MINUTE,
+) -> tuple[bool, datetime, float]:
+    """Gate that holds the upload until the daily slot.
+
+    Returns (can_upload_now, slot_utc, seconds_waited_or_remaining):
+    - inside [slot, slot + tolerance]: proceed immediately.
+    - before the slot and within max_wait: sleep until the slot, then proceed.
+    - otherwise (slot too far away, or today's window already closed): defer.
+    """
+    if max_wait_minutes is None:
+        max_wait_minutes = _env_float("UPLOAD_SLOT_MAX_WAIT_MIN", UPLOAD_SLOT_MAX_WAIT_MIN)
+    if tolerance_minutes is None:
+        tolerance_minutes = _env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN)
+    now_utc = now or datetime.now(timezone.utc)
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    slot = compute_upload_slot(now_utc, tz_name, hour, minute, tolerance_minutes)
+    local_str = slot.astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d %H:%M %Z")
+    remaining = (slot - now_utc).total_seconds()
+
+    if remaining <= 0:
+        log(f"✅ [SlotGate] Inside upload window for slot {local_str} ({-remaining / 60.0:.1f} min after slot). Proceeding.")
+        return True, slot, 0.0
+
+    if remaining > max_wait_minutes * 60.0:
+        log(f"⏸️ [SlotGate] Next slot {local_str} is {remaining / 3600.0:.2f}h away (> {max_wait_minutes:.0f} min max wait). Deferring upload.")
+        return False, slot, remaining
+
+    log(f"💤 [SlotGate] Holding upload until slot {local_str} ({remaining / 60.0:.1f} min)...")
+    waited = 0.0
+    while waited < remaining:
+        step = min(60.0, remaining - waited)
+        sleep_fn(step)
+        waited += step
+        left = remaining - waited
+        if left > 0 and int(waited) % 600 < 60:
+            log(f"⏳ [SlotGate] {left / 60.0:.1f} min until slot {local_str}...")
+    log(f"🔔 [SlotGate] Slot {local_str} reached. Proceeding with upload.")
+    return True, slot, remaining
 
 
 VIEW_THRESHOLD_PER_HOUR = 2500  # 2k-3k views/hr midpoint protection
@@ -524,8 +632,40 @@ def remediate_blocked_video_file(
         return in_path
 
 
-def trigger_fresh_workflow_run() -> bool:
-    """Launches a fresh GitHub Actions workflow run for the next arc/episode after a permanent block."""
+MAX_FRESH_RUN_DEPTH = 1        # a run started by a fresh-run dispatch may not dispatch another
+MAX_FRESH_RUNS_PER_24H = 2     # hard cap across runs, tracked in anime_history.json
+_fresh_run_dispatched_this_process = False
+
+
+def trigger_fresh_workflow_run(history: dict | None = None, now: datetime | None = None) -> bool:
+    """Launches a fresh GitHub Actions workflow run for the next arc/episode after a permanent block.
+
+    Capped so it can never loop: at most one dispatch per process, none from a run that was
+    itself dispatched this way (FRESH_RUN_DEPTH), and at most MAX_FRESH_RUNS_PER_24H per 24h.
+    """
+    global _fresh_run_dispatched_this_process
+    try:
+        depth = int(os.environ.get("FRESH_RUN_DEPTH", "0") or 0)
+    except ValueError:
+        depth = 0
+    if depth >= MAX_FRESH_RUN_DEPTH:
+        log(f"🛑 [UploadGuard] Fresh run NOT dispatched: this run is already a fresh-run restart (depth={depth}). Waiting for the next scheduled slot.")
+        return False
+    if _fresh_run_dispatched_this_process:
+        log("🛑 [UploadGuard] Fresh run NOT dispatched: one was already dispatched by this run.")
+        return False
+
+    now_utc = now or datetime.now(timezone.utc)
+    if isinstance(history, dict):
+        recent = []
+        for ts in history.get("fresh_run_dispatches", []) or []:
+            dt = parse_iso_datetime(ts)
+            if dt and (now_utc - dt) < timedelta(hours=24):
+                recent.append(dt)
+        if len(recent) >= MAX_FRESH_RUNS_PER_24H:
+            log(f"🛑 [UploadGuard] Fresh run NOT dispatched: {len(recent)} already dispatched in the last 24h (cap {MAX_FRESH_RUNS_PER_24H}).")
+            return False
+
     log("🔄 [UploadGuard] Triggering fresh workflow run on next anime arc/episode...")
     try:
         cmd = [
@@ -533,12 +673,21 @@ def trigger_fresh_workflow_run() -> bool:
             "-f", "mode=arc",
             "-f", "upload_to_youtube=true",
             "-f", "privacy=public",
+            "-f", f"fresh_run_depth={depth + 1}",
         ]
         repo = os.environ.get("GITHUB_REPOSITORY")
         if repo:
             cmd.extend(["-R", repo])
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if res.returncode == 0:
+            _fresh_run_dispatched_this_process = True
+            if isinstance(history, dict):
+                history.setdefault("fresh_run_dispatches", []).append(now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                history["fresh_run_dispatches"] = history["fresh_run_dispatches"][-10:]
+                try:
+                    save_history(history)
+                except Exception as exc:
+                    log(f"⚠️ [UploadGuard] Could not record fresh-run dispatch: {exc}")
             log("🚀 [UploadGuard] Fresh workflow run successfully dispatched on GitHub Actions!")
             return True
         else:
@@ -696,6 +845,8 @@ def upload_episode_package(
     cadence_hours: float = 24.0,
     max_shorts_per_run: int = 1,
     long_video_cadence_hours: float = 52.0,
+    use_upload_slot: bool | None = None,
+    now: datetime | None = None,
 ) -> dict:
     """Upload all parts and the full video for an episode with deduplication, 24h cadence & quota protection."""
     ep_dir = Path(episode_dir)
@@ -725,12 +876,36 @@ def upload_episode_package(
     remaining_sec_shorts = 0.0
 
     if live:
+        # Fixed daily slot (8:00 PM America/New_York). Cadence is evaluated as of the slot
+        # time, so a run that will be blocked anyway defers now instead of sleeping first.
+        override_env = os.environ.get("ALLOW_CADENCE_OVERRIDE", "false").lower() == "true"
+        if use_upload_slot is None:
+            use_upload_slot = upload_slot_enabled()
+        slot_mode = bool(use_upload_slot) and not allow_cadence_override and not override_env
+        if slot_mode:
+            now_utc = now or datetime.now(timezone.utc)
+            slot_utc = compute_upload_slot(
+                now_utc,
+                tolerance_minutes=_env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN),
+            )
+            check_at: datetime | None = max(now_utc, slot_utc)
+            short_cadence = slot_cadence_hours(cadence_hours)
+            inline_wait = 0.0
+            if short_cadence != cadence_hours:
+                log(f"🗓️ [SlotGate] Daily slot mode: {cadence_hours:.0f}h minimum relaxed to {short_cadence:.0f}h so the fixed daily slot can run (two uploads within {short_cadence:.0f}h stay blocked).")
+        else:
+            check_at = now
+            short_cadence = cadence_hours
+            inline_wait = 1800.0
+
         if has_multi_parts:
-            # Check Shorts cadence independently (24h for 1 short/day)
+            # Check Shorts cadence independently (1 short/day)
             can_short, next_short, rem_short = ensure_upload_cadence(
                 history=history,
-                cadence_hours=cadence_hours,
+                cadence_hours=short_cadence,
+                max_wait_seconds=inline_wait,
                 allow_override=allow_cadence_override,
+                now=check_at,
                 is_full=False,
             )
             shorts_cadence_ok = can_short
@@ -743,7 +918,9 @@ def upload_episode_package(
                 can_full, next_full, rem_full = ensure_upload_cadence(
                     history=history,
                     cadence_hours=long_video_cadence_hours,
+                    max_wait_seconds=inline_wait,
                     allow_override=allow_cadence_override,
+                    now=check_at,
                     is_full=True,
                 )
                 long_cadence_ok = can_full
@@ -765,11 +942,13 @@ def upload_episode_package(
         else:
             action = summary.get("action", "normal_video" if summary.get("mode") in ("arc",) else "short")
             is_full_action = (action == "normal_video")
-            eff_cadence = long_video_cadence_hours if is_full_action else cadence_hours
+            eff_cadence = long_video_cadence_hours if is_full_action else short_cadence
             can_proceed, next_allowed, remaining_sec = ensure_upload_cadence(
                 history=history,
                 cadence_hours=eff_cadence,
+                max_wait_seconds=inline_wait,
                 allow_override=allow_cadence_override,
+                now=check_at,
                 is_full=is_full_action,
             )
             if not can_proceed:
@@ -781,6 +960,20 @@ def upload_episode_package(
                     "message": f"Upload deferred: cadence window not met ({rem_h:.2f}h remaining)",
                     "next_allowed": next_iso,
                     "remaining_seconds": remaining_sec,
+                }
+                with open(ep_dir / "upload_result.json", "w", encoding="utf-8") as f:
+                    json.dump(res, f, indent=2)
+                return res
+
+        # Slot gate: hold the upload until 8:00 PM New York (± tolerance), or defer.
+        if slot_mode:
+            slot_ok, slot_at, slot_rem = wait_for_upload_slot(now=now)
+            if not slot_ok:
+                res = {
+                    "status": "deferred_upload_slot",
+                    "message": f"Outside the daily upload slot; next slot {slot_at.isoformat()} ({slot_rem / 3600.0:.2f}h away)",
+                    "next_allowed": slot_at.isoformat(),
+                    "remaining_seconds": slot_rem,
                 }
                 with open(ep_dir / "upload_result.json", "w", encoding="utf-8") as f:
                     json.dump(res, f, indent=2)
@@ -1024,7 +1217,7 @@ def upload_episode_package(
                 history["active_episode"] = None
                 history["active_arc"] = None
                 save_history(history)
-                dispatched = trigger_fresh_workflow_run()
+                dispatched = trigger_fresh_workflow_run(history=history)
                 results["fresh_run_restarted"] = dispatched
 
         with open(ep_dir / "upload_result.json", "w", encoding="utf-8") as f:
@@ -1201,7 +1394,7 @@ def upload_episode_package(
                 history["active_episode"] = None
                 history["active_arc"] = None
                 save_history(history)
-                dispatched = trigger_fresh_workflow_run()
+                dispatched = trigger_fresh_workflow_run(history=history)
                 short_res["fresh_run_restarted"] = dispatched
                 results["shorts"].append(short_res)
             else:
@@ -1314,7 +1507,7 @@ def upload_episode_package(
                             history["active_episode"] = None
                             history["active_arc"] = None
                             save_history(history)
-                            dispatched = trigger_fresh_workflow_run()
+                            dispatched = trigger_fresh_workflow_run(history=history)
                             full_res["fresh_run_restarted"] = dispatched
                             results["full_video"] = full_res
                         else:
@@ -1396,6 +1589,7 @@ if __name__ == "__main__":
     parser.add_argument("--allow-cadence-override", action="store_true", help="Bypass 24-hour upload cadence interval")
     parser.add_argument("--cadence-hours", type=float, default=24.0, help="Minimum hours between uploads (default: 24.0)")
     parser.add_argument("--max-shorts", type=int, default=1, help="Max Shorts uploaded per run (default: 1)")
+    parser.add_argument("--no-upload-slot", action="store_true", help="Disable the fixed 8:00 PM America/New_York daily upload slot gate")
     parser.add_argument("--long-video-cadence-hours", type=float, default=52.0, help="Minimum hours between long video uploads (default: 52.0 for 3/week)")
 
     args = parser.parse_args()
@@ -1428,6 +1622,7 @@ if __name__ == "__main__":
         cadence_hours=args.cadence_hours,
         max_shorts_per_run=args.max_shorts,
         long_video_cadence_hours=args.long_video_cadence_hours,
+        use_upload_slot=False if args.no_upload_slot else None,
     )
     print(json.dumps(res, indent=2))
 
