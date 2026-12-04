@@ -127,7 +127,7 @@ def ensure_upload_cadence(
     Returns:
         (can_proceed: bool, next_allowed_time: datetime | None, remaining_seconds: float)
     """
-    if allow_override or os.environ.get("ALLOW_CADENCE_OVERRIDE", "false").lower() == "true":
+    if allow_override or (os.environ.get("ALLOW_CADENCE_OVERRIDE", "false").lower() == "true" and not slot_run_requested()):
         log("⚡ [CadenceManager] Cadence override active. Bypassing upload gap check.")
         return True, None, 0.0
 
@@ -197,6 +197,47 @@ def _env_float(name: str, default: float) -> float:
 
 def upload_slot_enabled() -> bool:
     return os.environ.get("UPLOAD_SLOT_DISABLED", "false").lower() != "true"
+
+
+def slot_run_requested() -> bool:
+    """True when this run must behave exactly like the scheduled daily-slot run.
+
+    Set by the workflow (SLOT_RUN=true) for cron runs and for workflow_dispatch
+    runs with the `slot_run` input. A slot run always uses the slot gate, the
+    slot cadence, the velocity gate and history, and ignores cadence overrides.
+    """
+    return os.environ.get("SLOT_RUN", "false").strip().lower() == "true"
+
+
+def slot_run_precheck(
+    now: datetime | None = None,
+    max_wait_minutes: float | None = None,
+    tolerance_minutes: float | None = None,
+) -> tuple[bool, datetime, float, str]:
+    """Cheap check at the start of a slot run, before rendering.
+
+    Returns (proceed, slot_utc, seconds_until_slot, reason). A slot run proceeds only
+    if today's slot window is still open (now <= slot + tolerance) and the slot is at
+    most max_wait away, i.e. the same condition the uploader's slot gate applies later.
+    Runs that could never land on the slot (duplicate cron runs queued behind an earlier
+    one, or a run GitHub started far too late or too early) skip rendering entirely.
+    """
+    if max_wait_minutes is None:
+        max_wait_minutes = _env_float("UPLOAD_SLOT_MAX_WAIT_MIN", UPLOAD_SLOT_MAX_WAIT_MIN)
+    if tolerance_minutes is None:
+        tolerance_minutes = _env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN)
+    now_utc = now or datetime.now(timezone.utc)
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    slot = compute_upload_slot(now_utc, tolerance_minutes=tolerance_minutes)
+    local_str = slot.astimezone(ZoneInfo(UPLOAD_SLOT_TZ)).strftime("%Y-%m-%d %H:%M %Z")
+    remaining = (slot - now_utc).total_seconds()
+    if remaining > max_wait_minutes * 60.0:
+        reason = (f"Next slot {local_str} is {remaining / 3600.0:.2f}h away "
+                  f"(> {max_wait_minutes:.0f} min max wait): this slot run cannot land on it. Skipping render.")
+        return False, slot, remaining, reason
+    reason = f"Slot {local_str} reachable ({remaining / 60.0:.1f} min away, window ±{tolerance_minutes:.0f} min). Proceeding."
+    return True, slot, remaining, reason
 
 
 def compute_upload_slot(
@@ -300,7 +341,7 @@ def evaluate_view_velocity_gate(
     Protects well-performing videos (>= 2k-3k views/hr or >= 2k in first 24h)
     from being choked by too-frequent uploads.
     """
-    if allow_override or os.environ.get("ALLOW_VELOCITY_OVERRIDE", "false").lower() == "true":
+    if allow_override or (os.environ.get("ALLOW_VELOCITY_OVERRIDE", "false").lower() == "true" and not slot_run_requested()):
         return True, "Override active; velocity check bypassed", {}
 
     if not youtube:
@@ -835,7 +876,29 @@ def upload_video_file(
     }
 
 
-def upload_episode_package(
+def upload_episode_package(*args, slot_run: bool | None = None, **kwargs) -> dict:
+    """Upload all parts and the full video for an episode (see _upload_episode_package_impl).
+
+    slot_run=True (or SLOT_RUN=true) makes the run behave exactly like the scheduled
+    daily-slot run. SLOT_RUN is exported for the duration of the call so helper gates
+    (cadence/velocity env overrides) honour it too, then restored.
+    """
+    if slot_run is None:
+        slot_run = slot_run_requested()
+    prev = os.environ.get("SLOT_RUN")
+    if slot_run:
+        os.environ["SLOT_RUN"] = "true"
+    try:
+        return _upload_episode_package_impl(*args, slot_run=bool(slot_run), **kwargs)
+    finally:
+        if slot_run:
+            if prev is None:
+                os.environ.pop("SLOT_RUN", None)
+            else:
+                os.environ["SLOT_RUN"] = prev
+
+
+def _upload_episode_package_impl(
     episode_dir: str | Path,
     live: bool = False,
     privacy: str = "public",
@@ -847,6 +910,7 @@ def upload_episode_package(
     long_video_cadence_hours: float = 52.0,
     use_upload_slot: bool | None = None,
     now: datetime | None = None,
+    slot_run: bool | None = None,
 ) -> dict:
     """Upload all parts and the full video for an episode with deduplication, 24h cadence & quota protection."""
     ep_dir = Path(episode_dir)
@@ -879,6 +943,16 @@ def upload_episode_package(
         # Fixed daily slot (8:00 PM America/New_York). Cadence is evaluated as of the slot
         # time, so a run that will be blocked anyway defers now instead of sleeping first.
         override_env = os.environ.get("ALLOW_CADENCE_OVERRIDE", "false").lower() == "true"
+        if slot_run is None:
+            slot_run = slot_run_requested()
+        if slot_run:
+            # Scheduled-slot semantics, identical for cron and slot_run dispatches:
+            # slot gate on, no cadence/velocity override, history-based cadence.
+            if allow_cadence_override or override_env or use_upload_slot is False:
+                log("🗓️ [SlotGate] Slot run: ignoring cadence override / slot-disable so this run behaves exactly like the scheduled one.")
+            allow_cadence_override = False
+            override_env = False
+            use_upload_slot = True
         if use_upload_slot is None:
             use_upload_slot = upload_slot_enabled()
         slot_mode = bool(use_upload_slot) and not allow_cadence_override and not override_env
@@ -1590,6 +1664,8 @@ if __name__ == "__main__":
     parser.add_argument("--cadence-hours", type=float, default=24.0, help="Minimum hours between uploads (default: 24.0)")
     parser.add_argument("--max-shorts", type=int, default=1, help="Max Shorts uploaded per run (default: 1)")
     parser.add_argument("--no-upload-slot", action="store_true", help="Disable the fixed 8:00 PM America/New_York daily upload slot gate")
+    parser.add_argument("--slot-run", action="store_true", help="Behave exactly like the scheduled daily-slot run (forces slot gate, ignores cadence overrides). Also enabled by SLOT_RUN=true.")
+    parser.add_argument("--slot-precheck", action="store_true", help="Only check whether a slot run can still land on today's slot; writes proceed=true/false to $GITHUB_OUTPUT and exits 0.")
     parser.add_argument("--long-video-cadence-hours", type=float, default=52.0, help="Minimum hours between long video uploads (default: 52.0 for 3/week)")
 
     args = parser.parse_args()
@@ -1609,6 +1685,20 @@ if __name__ == "__main__":
         ok = set_video_visibility(yt, vid_id, priv)
         sys.exit(0 if ok else 1)
 
+    if args.slot_run:
+        os.environ["SLOT_RUN"] = "true"
+
+    if args.slot_precheck:
+        proceed, slot_at, rem, reason = slot_run_precheck()
+        log(("✅ " if proceed else "⏭️ ") + f"[SlotPrecheck] {reason}")
+        out = os.environ.get("GITHUB_OUTPUT")
+        if out:
+            with open(out, "a", encoding="utf-8") as fh:
+                fh.write(f"proceed={'true' if proceed else 'false'}\n")
+                fh.write(f"slot_utc={slot_at.isoformat()}\n")
+        print(json.dumps({"proceed": proceed, "slot_utc": slot_at.isoformat(), "seconds_until_slot": rem, "reason": reason}, indent=2))
+        sys.exit(0)
+
     if not args.dir:
         parser.error("--dir is required when uploading")
 
@@ -1623,6 +1713,7 @@ if __name__ == "__main__":
         max_shorts_per_run=args.max_shorts,
         long_video_cadence_hours=args.long_video_cadence_hours,
         use_upload_slot=False if args.no_upload_slot else None,
+        slot_run=True if args.slot_run else None,
     )
     print(json.dumps(res, indent=2))
 

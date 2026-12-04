@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""
+Tests for slot-mode dispatches (workflow_dispatch input `slot_run`) and the
+hardened cron schedule:
+
+- a slot_run dispatch behaves exactly like the scheduled run (slot gate, slot
+  cadence, velocity gate, history) and ignores cadence overrides;
+- manual runs without slot_run keep their old behavior;
+- a cron run and a slot_run dispatch on the same day never upload twice;
+- every cron trigger lands within the 150-min max wait of the 8 PM New York
+  slot in both EST and EDT, and none fires at :00;
+- the slot precheck and the ET dispatch window that still lands on the slot.
+"""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo
+
+try:
+    import yaml
+except ImportError:  # pragma: no cover - PyYAML is optional for the uploader itself
+    yaml = None
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import anime_youtube_uploader as up  # noqa: E402
+
+NY = ZoneInfo("America/New_York")
+UTC = timezone.utc
+WORKFLOW = ROOT / ".github" / "workflows" / "bhaloo_anime_engine.yml"
+
+
+def utc(y, mo, d, h, mi=0):
+    return datetime(y, mo, d, h, mi, tzinfo=UTC)
+
+
+def ny(y, mo, d, h, mi=0):
+    return datetime(y, mo, d, h, mi, tzinfo=NY).astimezone(UTC)
+
+
+def load_workflow():
+    if yaml is None:
+        raise unittest.SkipTest("PyYAML not installed")
+    with open(WORKFLOW, encoding="utf-8") as fh:
+        wf = yaml.safe_load(fh)
+    # PyYAML (YAML 1.1) parses the bare key `on` as boolean True.
+    wf["on"] = wf.pop(True, wf.get("on"))
+    return wf
+
+
+def _short_summary(td):
+    return {
+        "status": "success", "episode_key": "ep-x", "mode": "cinema", "action": "short",
+        "video_to_upload": {"video_path": str(Path(td) / "v.mp4"), "title": "T #shorts", "description": "d", "hashtags": []},
+    }
+
+
+def _arc_summary(td):
+    return {
+        "status": "success", "episode_key": "arc-x", "arc_key": "arc-x", "mode": "arc", "is_arc": True,
+        "video_to_upload": {"video_path": str(Path(td) / "v.mp4"), "title": "Arc", "description": "d",
+                            "hashtags": [], "is_arc": True, "part": 1, "total_parts": 3},
+    }
+
+
+class TestSlotRunFlag(unittest.TestCase):
+    def test_env_parsing(self):
+        for val, want in (("true", True), ("TRUE", True), (" true ", True), ("false", False), ("", False)):
+            with patch.dict(os.environ, {"SLOT_RUN": val}):
+                self.assertEqual(up.slot_run_requested(), want, val)
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(up.slot_run_requested())
+
+    def test_env_override_ignored_in_slot_run(self):
+        hist = {"uploaded_parts": [{"part": 1, "uploaded_at": "2026-12-03T01:00:00Z"}]}
+        now = utc(2026, 12, 3, 12)
+        with patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "true", "SLOT_RUN": "false"}):
+            self.assertTrue(up.ensure_upload_cadence(hist, cadence_hours=20, max_wait_seconds=0, now=now)[0])
+        with patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "true", "SLOT_RUN": "true"}):
+            self.assertFalse(up.ensure_upload_cadence(hist, cadence_hours=20, max_wait_seconds=0, now=now)[0])
+
+    def test_slot_run_env_restored_after_package(self):
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "pipeline_summary.json").write_text(json.dumps(_short_summary(td)))
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("SLOT_RUN", None)
+                with patch("anime_youtube_uploader.load_history", return_value={}):
+                    up.upload_episode_package(td, live=True, slot_run=True, now=utc(2026, 12, 3, 12))
+                self.assertNotIn("SLOT_RUN", os.environ)
+
+
+class TestSlotRunPackage(unittest.TestCase):
+    """slot_run forces the scheduled semantics; without it manual runs are unchanged."""
+
+    def _run(self, td, summary, now, **kw):
+        (Path(td) / "pipeline_summary.json").write_text(json.dumps(summary))
+        return up.upload_episode_package(td, live=True, now=now, **kw)
+
+    def test_slot_run_ignores_cadence_override_and_slot_disable(self):
+        with tempfile.TemporaryDirectory() as td, \
+             patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "true", "UPLOAD_SLOT_DISABLED": "true"}), \
+             patch("anime_youtube_uploader.load_history", return_value={}), \
+             patch("anime_youtube_uploader.get_youtube_service") as yt, \
+             patch("anime_youtube_uploader.upload_video_file") as upl:
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12), slot_run=True,
+                            allow_cadence_override=True, use_upload_slot=False)
+        self.assertEqual(res["status"], "deferred_upload_slot")
+        upl.assert_not_called()
+        yt.assert_not_called()
+
+    def test_slot_run_via_env_matches_flag(self):
+        with tempfile.TemporaryDirectory() as td, \
+             patch.dict(os.environ, {"SLOT_RUN": "true", "ALLOW_CADENCE_OVERRIDE": "true"}), \
+             patch("anime_youtube_uploader.load_history", return_value={}), \
+             patch("anime_youtube_uploader.upload_video_file") as upl:
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12), allow_cadence_override=True)
+        self.assertEqual(res["status"], "deferred_upload_slot")
+        upl.assert_not_called()
+
+    def test_slot_run_applies_velocity_gate_without_override(self):
+        with tempfile.TemporaryDirectory() as td, \
+             patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "false"}), \
+             patch("anime_youtube_uploader.load_history", return_value={}), \
+             patch("anime_youtube_uploader.get_youtube_service", return_value=MagicMock()), \
+             patch("anime_youtube_uploader.evaluate_view_velocity_gate", return_value=(False, "viral", {})) as vel, \
+             patch("anime_youtube_uploader.upload_video_file") as upl:
+            res = self._run(td, _short_summary(td), ny(2026, 12, 3, 20, 5), slot_run=True, allow_cadence_override=True)
+        self.assertEqual(res["status"], "deferred_velocity_gate")
+        self.assertFalse(vel.call_args.kwargs["allow_override"])
+        upl.assert_not_called()
+
+    def test_manual_run_with_override_unchanged(self):
+        # Without slot_run, a manual override run still bypasses the slot gate (old behavior).
+        with tempfile.TemporaryDirectory() as td, \
+             patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "false", "SLOT_RUN": "false"}), \
+             patch("anime_youtube_uploader.load_history", return_value={}), \
+             patch("anime_youtube_uploader.get_youtube_service", return_value=MagicMock()), \
+             patch("anime_youtube_uploader.evaluate_view_velocity_gate", return_value=(False, "stop", {})) as vel, \
+             patch("anime_youtube_uploader.wait_for_upload_slot") as wait:
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12), allow_cadence_override=True)
+        self.assertEqual(res["status"], "deferred_velocity_gate")
+        wait.assert_not_called()
+        self.assertTrue(vel.call_args.kwargs["allow_override"])
+
+    def test_manual_run_default_unchanged(self):
+        # Without slot_run and without override, the slot gate applied before and still does.
+        with tempfile.TemporaryDirectory() as td, \
+             patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "false", "SLOT_RUN": "false"}), \
+             patch("anime_youtube_uploader.load_history", return_value={}), \
+             patch("anime_youtube_uploader.upload_video_file") as upl:
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12))
+        self.assertEqual(res["status"], "deferred_upload_slot")
+        upl.assert_not_called()
+
+
+class TestNoDoubleUploadSameDay(unittest.TestCase):
+    """A cron run and a slot_run dispatch on the same day upload once.
+
+    History is a shared store: what the first run saves is what the second run loads
+    (the workflow serialises slot runs and fast-forwards the tracker before each one).
+    """
+
+    def _simulate(self, summary_fn, first_now, second_now, second_kwargs):
+        store = {"h": {}}
+
+        def load():
+            return json.loads(json.dumps(store["h"]))
+
+        def save(h):
+            store["h"] = json.loads(json.dumps(h))
+
+        results, uploads = [], []
+        for now, kwargs in ((first_now, {"slot_run": True}), (second_now, second_kwargs)):
+            with tempfile.TemporaryDirectory() as td:
+                (Path(td) / "pipeline_summary.json").write_text(json.dumps(summary_fn(td)))
+                vid = f"vid{len(uploads) + 1}"
+                with patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "false", "SLOT_RUN": "false"}), \
+                     patch("anime_youtube_uploader.load_history", side_effect=load), \
+                     patch("anime_youtube_uploader.save_history", side_effect=save), \
+                     patch("anime_catalog.save_history", side_effect=save), \
+                     patch("anime_youtube_uploader.get_youtube_service", return_value=MagicMock()), \
+                     patch("anime_youtube_uploader.evaluate_view_velocity_gate", return_value=(True, "ok", {})), \
+                     patch("anime_youtube_uploader.time.gmtime", return_value=now.utctimetuple()), \
+                     patch("anime_youtube_uploader.upload_video_file",
+                           return_value={"status": "uploaded", "video_id": vid, "url": f"https://youtu.be/{vid}"}) as upl:
+                    results.append(up.upload_episode_package(td, live=True, now=now, **kwargs))
+                    uploads.extend([vid] * upl.call_count)
+        return results, uploads, store["h"]
+
+    def test_cron_then_slot_dispatch_short(self):
+        slot = ny(2026, 12, 4, 20)
+        res, uploads, hist = self._simulate(_short_summary, slot + timedelta(minutes=2),
+                                            slot + timedelta(minutes=12), {"slot_run": True})
+        self.assertEqual(len(uploads), 1)
+        self.assertNotIn(res[0]["status"], ("deferred_cadence", "deferred_upload_slot"))
+        self.assertEqual(res[1]["status"], "deferred_cadence")
+        self.assertEqual(len(hist["uploaded_parts"]), 1)
+
+    def test_slot_dispatch_then_cron_arc(self):
+        slot = ny(2026, 12, 4, 20)
+        res, uploads, hist = self._simulate(_arc_summary, slot + timedelta(minutes=1),
+                                            slot + timedelta(minutes=18), {"slot_run": True})
+        self.assertEqual(len(uploads), 1)
+        self.assertEqual(res[1]["status"], "deferred_cadence")
+
+    def test_slot_dispatch_then_cron_summer(self):
+        slot = ny(2026, 7, 15, 20)
+        res, uploads, _ = self._simulate(_short_summary, slot + timedelta(minutes=3),
+                                         slot + timedelta(minutes=19), {"slot_run": True})
+        self.assertEqual(len(uploads), 1)
+        self.assertEqual(res[1]["status"], "deferred_cadence")
+
+    def test_late_second_run_skips_at_slot_gate(self):
+        # A cron run that starts after the window has closed defers to the next day's slot.
+        slot = ny(2026, 12, 4, 20)
+        res, uploads, _ = self._simulate(_short_summary, slot + timedelta(minutes=2),
+                                         slot + timedelta(minutes=30), {"slot_run": True})
+        self.assertEqual(len(uploads), 1)
+        self.assertIn(res[1]["status"], ("deferred_cadence", "deferred_upload_slot"))
+
+    def test_next_day_slot_still_uploads(self):
+        slot = ny(2026, 12, 4, 20)
+        res, uploads, _ = self._simulate(_short_summary, slot + timedelta(minutes=2),
+                                         ny(2026, 12, 5, 20, 1), {"slot_run": True})
+        self.assertEqual(len(uploads), 2)
+
+
+class TestSlotPrecheck(unittest.TestCase):
+    def test_every_cron_passes_precheck_in_est_and_edt(self):
+        for day in (datetime(2026, 12, 4), datetime(2026, 7, 15), datetime(2026, 3, 8), datetime(2026, 11, 1)):
+            for cron in load_workflow()["on"]["schedule"]:
+                minute, hour = (int(x) for x in cron["cron"].split()[:2])
+                start = datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
+                ok, slot, rem, _ = up.slot_run_precheck(now=start)
+                self.assertTrue(ok, f"{cron['cron']} on {day.date()}")
+                self.assertGreater(rem, 0, f"{cron['cron']} starts after slot on {day.date()}")
+
+    def test_dispatch_window_est(self):
+        d = (2026, 12, 4)
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 17, 30))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 50))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(*d, 20, 21))
+        self.assertFalse(ok)
+        self.assertEqual(slot, ny(2026, 12, 5, 20))
+
+    def test_dispatch_window_edt(self):
+        d = (2026, 7, 15)
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 17, 30))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 20, 21))[0])
+
+    def test_cli_writes_github_output(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "out"
+            env = dict(os.environ, GITHUB_OUTPUT=str(out))
+            r = subprocess.run([sys.executable, str(ROOT / "scripts" / "anime_youtube_uploader.py"), "--slot-precheck"],
+                               capture_output=True, text=True, env=env, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            text = out.read_text()
+            self.assertRegex(text, r"(?m)^proceed=(true|false)$")
+            self.assertIn("slot_utc=", text)
+
+
+class TestWorkflowSchedule(unittest.TestCase):
+    RENDER_BUDGET_MIN = 30  # recent runs took 15-31 min end to end
+
+    def test_crons_within_max_wait_both_dst_states(self):
+        crons = [c["cron"] for c in load_workflow()["on"]["schedule"]]
+        self.assertGreaterEqual(len(crons), 3)
+        self.assertNotIn("0 23 * * *", crons)
+        for expr in crons:
+            minute, hour, dom, mon, dow = expr.split()
+            self.assertEqual((dom, mon, dow), ("*", "*", "*"))
+            self.assertNotEqual(int(minute), 0, f"{expr} fires at :00")
+            self.assertNotEqual(int(minute) % 5, 0, f"{expr} is not an odd minute")
+            for y, mo, d in ((2026, 12, 4), (2026, 7, 15)):  # EST, EDT
+                start = datetime(y, mo, d, int(hour), int(minute), tzinfo=UTC)
+                slot = up.compute_upload_slot(start)
+                before = (slot - start).total_seconds() / 60.0
+                self.assertGreater(before, 0, f"{expr} on {y}-{mo}-{d}")
+                self.assertLessEqual(before, 150, f"{expr} is {before:.0f} min before slot on {y}-{mo}-{d}")
+                # Rendering must finish before the window closes (slot + 20 min).
+                self.assertLessEqual(self.RENDER_BUDGET_MIN, before + 20, f"{expr} too late to render on {y}-{mo}-{d}")
+
+    def test_job_timeout_covers_longest_hold(self):
+        job = load_workflow()["jobs"]["produce_anime_episode"]
+        self.assertGreaterEqual(job["timeout-minutes"], 150 + 60)
+
+
+class TestWorkflowSlotRunInput(unittest.TestCase):
+    def setUp(self):
+        self.wf = load_workflow()
+        self.job = self.wf["jobs"]["produce_anime_episode"]
+        self.steps = {s.get("name", ""): s for s in self.job["steps"]}
+        self.raw = WORKFLOW.read_text(encoding="utf-8")
+
+    def _step(self, needle):
+        for name, s in self.steps.items():
+            if needle in name:
+                return s
+        self.fail(f"step {needle!r} missing")
+
+    def test_input_declared(self):
+        inp = self.wf["on"]["workflow_dispatch"]["inputs"]["slot_run"]
+        self.assertEqual(inp["type"], "boolean")
+        self.assertIs(inp["default"], False)
+        self.assertFalse(inp["required"])
+
+    def test_slot_run_env_covers_schedule_and_dispatch(self):
+        expr = self.job["env"]["SLOT_RUN"]
+        self.assertIn("github.event_name == 'schedule'", expr)
+        self.assertIn("inputs.slot_run", expr)
+
+    def test_concurrency_serialises_slot_runs_only(self):
+        conc = self.wf["concurrency"]
+        self.assertFalse(conc["cancel-in-progress"])
+        self.assertIn("github.event_name == 'schedule'", conc["group"])
+        self.assertIn("inputs.slot_run", conc["group"])
+        self.assertIn("upload-slot", conc["group"])
+        self.assertIn("github.run_id", conc["group"])  # other manual runs keep their own group
+
+    def test_tracker_synced_before_render(self):
+        names = [s.get("name", "") for s in self.job["steps"]]
+        sync = next(i for i, n in enumerate(names) if "Sync tracker" in n)
+        render = next(i for i, n in enumerate(names) if "Run Anime Explanation Pipeline" in n)
+        self.assertLess(sync, render)
+        self.assertIn("--ff-only", self.job["steps"][sync]["run"])
+        self.assertIn("SLOT_RUN", self.job["steps"][sync]["if"])
+
+    def test_precheck_gates_render_and_upload(self):
+        pre = self._step("Slot precheck")
+        self.assertEqual(pre["id"], "slot_precheck")
+        self.assertIn("--slot-precheck", pre["run"])
+        for needle in ("Run Anime Explanation Pipeline", "Visual Alignment", "Anti-Copyright", "Upload to YouTube"):
+            self.assertIn("steps.slot_precheck.outputs.proceed != 'false'", self._step(needle)["if"], needle)
+
+    def test_upload_step_slot_run_args(self):
+        upl = self._step("Upload to YouTube")
+        self.assertIn("env.SLOT_RUN == 'true'", upl["if"])
+        self.assertIn("--slot-run", upl["run"])
+        self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["ALLOW_CADENCE_OVERRIDE"])
+        self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["PRIVACY_STATUS"])
+        self.assertEqual(upl["env"]["UPLOAD_SLOT_TOLERANCE_MIN"], "20")
+        self.assertEqual(upl["env"]["UPLOAD_SLOT_MAX_WAIT_MIN"], "150")
+        self.assertIn("inputs.fresh_run_depth", upl["env"]["FRESH_RUN_DEPTH"])
+
+    def test_pipeline_inputs_forced_to_schedule_defaults(self):
+        env = self._step("Run Anime Explanation Pipeline")["env"]
+        for k in ("INPUT_MODE", "INPUT_ARC", "INPUT_EPISODE", "INPUT_SERIES"):
+            self.assertIn("env.SLOT_RUN != 'true'", env[k], k)
+        self.assertTrue(env["INPUT_MODE"].strip().endswith("'arc' }}"))
+
+    def test_history_commit_still_always(self):
+        self.assertEqual(self._step("Commit Updated Anime History")["if"], "always()")
+
+
+if __name__ == "__main__":
+    unittest.main()
