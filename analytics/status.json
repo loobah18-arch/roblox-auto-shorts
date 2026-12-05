@@ -1,0 +1,8 @@
+{
+  "channel_title": "BHALOO JI",
+  "scopes": [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly"
+  ],
+  "stored_at": "2026-12-05T07:55:20.066029Z"
+}
