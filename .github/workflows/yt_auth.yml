@@ -55,7 +55,7 @@ jobs:
                    "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
                    "access_type": "offline", "prompt": "consent select_account"}
               link = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(q)
-              print("AUTH_LINK " + link); summ.write(link + "\n"); sys.exit(0)
+              import base64; print("AUTH_LINK_B64 " + base64.b64encode(link.encode()).decode()); sys.exit(0)
           raw = os.environ.get("REDIRECT_IN", "").strip()
           code = urllib.parse.parse_qs(urllib.parse.urlparse(raw).query).get("code", [""])[0]
           if not code:
