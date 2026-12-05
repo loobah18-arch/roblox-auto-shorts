@@ -26,6 +26,33 @@ from anime_catalog import load_history, save_history
 from anime_copyright_filter import MultiAgentCopyrightShield
 
 
+
+def _stored_refresh_token(client_secret):
+    """Fresh refresh token saved by the yt_auth.yml workflow (analytics/token.enc,
+    encrypted with the OAuth client secret). None when absent or unreadable."""
+    import os as _os, subprocess as _sp
+    from pathlib import Path as _P
+    if _os.environ.get("IGNORE_STORED_TOKEN") or not client_secret:
+        return None
+    here = _P(__file__).resolve().parent
+    for base in (_P.cwd(), here, here.parent):
+        p = base / "analytics" / "token.enc"
+        if p.exists():
+            break
+    else:
+        return None
+    try:
+        r = _sp.run(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-a",
+                     "-pass", "env:_YT_TOKPASS", "-in", str(p)],
+                    env={**_os.environ, "_YT_TOKPASS": str(client_secret).strip()},
+                    capture_output=True, timeout=30)
+    except Exception:
+        return None
+    if r.returncode != 0:
+        return None
+    tok = r.stdout.decode(errors="ignore").strip()
+    return tok or None
+
 def log(msg: str) -> None:
     print(f"[anime_uploader] {msg}", flush=True)
 
@@ -35,6 +62,7 @@ def get_youtube_service():
     client_id = os.environ.get("CLIENT_ID", "").strip()
     client_secret = os.environ.get("CLIENT_SECRET", "").strip()
     refresh_token = os.environ.get("REFRESH_TOKEN", "").strip()
+    refresh_token = _stored_refresh_token(client_secret) or refresh_token
 
     if not all([client_id, client_secret, refresh_token]):
         log("Missing CLIENT_ID / CLIENT_SECRET / REFRESH_TOKEN in environment.")
