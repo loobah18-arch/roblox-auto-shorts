@@ -112,3 +112,12 @@ Channel: Bhaloo Ji
 ---
 #anime #demonslayerkimetsunoyaiba #animerecap #shorts #bhalooji #otaku
 ```
+
+## 🔗 YouTube Studio Connection
+
+This repo is connected to the **BHALOO JI** YouTube channel (YouTube Studio) through Google OAuth, and uploads there automatically (daily slot: 8 PM ET, at most one upload per ET day).
+
+- **Connected:** 2026-12-05. The channel's refresh token is stored encrypted in `analytics/token.enc`; the uploader uses it first and falls back to the `REFRESH_TOKEN` secret (set `IGNORE_STORED_TOKEN=1` to skip it).
+- **Reconnect:** run the `yt_auth.yml` workflow with `mode=link`, open the consent link from its artifact, pick the **BHALOO JI** channel, then run it again with `mode=exchange` and paste the full `http://localhost:8080/?code=...` address. Each code works once. Don't use the OAuth Playground.
+- **Google verification pages:** home `https://loobah18-arch.github.io/`, privacy `https://loobah18-arch.github.io/privacy.html` (authorized domain `loobah18-arch.github.io`). The OAuth app should be **Published** (In production) so tokens don't expire after 7 days.
+- Each repo posts to a different channel with its own Google Cloud project.
