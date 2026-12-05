@@ -48,7 +48,7 @@ jobs:
               pass
           if not cid or not csec:
               sys.exit("client id/secret secrets missing")
-          redirect = "https://developers.google.com/oauthplayground"  # this OAuth client only allows the Playground redirect
+          redirect = "http://localhost:8080/"
           summ = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
           if "${{ inputs.mode }}" == "link":
               q = {"client_id": cid, "redirect_uri": redirect, "response_type": "code",
