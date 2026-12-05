@@ -1,0 +1,94 @@
+name: YouTube sign-in (one-time)
+
+# mode=link: prints the Google sign-in link in the run log/summary.
+# mode=exchange: paste the address the browser ended on (http://localhost:8080/?code=...)
+#   into redirect_url. The code becomes a refresh token stored ENCRYPTED with the
+#   OAuth client secret in analytics/token.enc; the uploader prefers it over the
+#   REFRESH_TOKEN secret (set IGNORE_STORED_TOKEN=1 to skip it). Secrets are not changed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "link or exchange"
+        type: choice
+        options: [link, exchange]
+        default: link
+      redirect_url:
+        description: "exchange only: the full address your browser ended on"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yt-auth
+  cancel-in-progress: false
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CID_RAW: ${{ secrets.CLIENT_ID }}
+      CSEC_RAW: ${{ secrets.CLIENT_SECRET }}
+      REDIRECT_IN: ${{ inputs.redirect_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sign in
+        run: |
+          python3 - <<'PY'
+          import os, json, sys, urllib.parse, urllib.request, subprocess, datetime
+          cid, csec = os.environ.get("CID_RAW", "").strip(), os.environ.get("CSEC_RAW", "").strip()
+          try:
+              d = json.loads(csec); d = d.get("installed") or d.get("web") or d
+              csec = d.get("client_secret", csec); cid = cid or d.get("client_id", "")
+          except Exception:
+              pass
+          if not cid or not csec:
+              sys.exit("client id/secret secrets missing")
+          redirect = "http://localhost:8080/"
+          summ = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+          if "${{ inputs.mode }}" == "link":
+              q = {"client_id": cid, "redirect_uri": redirect, "response_type": "code",
+                   "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+                   "access_type": "offline", "prompt": "consent select_account"}
+              link = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(q)
+              print("AUTH_LINK " + link); summ.write(link + "\n"); sys.exit(0)
+          raw = os.environ.get("REDIRECT_IN", "").strip()
+          code = urllib.parse.parse_qs(urllib.parse.urlparse(raw).query).get("code", [""])[0]
+          if not code:
+              sys.exit("no code= in redirect_url (copy the localhost:8080 address, not a Google page)")
+          def call(url, data=None, at=None):
+              req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data else None,
+                                           headers={"Authorization": f"Bearer {at}"} if at else {})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"{url.split('?')[0]} failed: {e.code} {e.read().decode()[:300]}")
+          tok = call("https://oauth2.googleapis.com/token", {"client_id": cid, "client_secret": csec, "code": code,
+                     "grant_type": "authorization_code", "redirect_uri": redirect})
+          rt = tok.get("refresh_token")
+          if not rt:
+              sys.exit("no refresh_token returned")
+          ch = call("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", at=tok["access_token"])
+          title = (ch.get("items") or [{}])[0].get("snippet", {}).get("title", "?")
+          os.makedirs("analytics", exist_ok=True)
+          p = subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-a",
+                              "-pass", "env:TOKPASS", "-out", "analytics/token.enc"], input=rt.encode(),
+                             env={**os.environ, "TOKPASS": csec})
+          if p.returncode: sys.exit("encrypt failed")
+          json.dump({"channel_title": title, "scopes": tok.get("scope", "").split(),
+                     "stored_at": datetime.datetime.utcnow().isoformat() + "Z"}, open("analytics/status.json", "w"), indent=2)
+          print(f"Channel: {title}"); summ.write(f"Channel: {title}\n")
+          PY
+      - name: Commit encrypted token
+        if: inputs.mode == 'exchange'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add analytics/token.enc analytics/status.json
+          git commit -m "auth: store encrypted YouTube refresh token" || exit 0
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; sleep 5; done
+          exit 1
