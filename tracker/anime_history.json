@@ -557,6 +557,15 @@
       "url": "https://youtube.com/shorts/xjz_q9DNuDs",
       "title": "Climax Strike | Story Recap Explanation Part 2 #shorts",
       "uploaded_at": "2026-12-05T01:00:02Z"
+    },
+    {
+      "episode_key": "demon-slayer-first-mission",
+      "part": 3,
+      "is_full_video": false,
+      "video_id": "Np79lq4Uq_Y",
+      "url": "https://youtube.com/shorts/Np79lq4Uq_Y",
+      "title": "Climax Strike | Story Recap Explanation Part 3 #shorts",
+      "uploaded_at": "2026-12-06T01:00:14Z"
     }
   ],
   "last_updated": "2026-12-01T23:47:36Z",
@@ -570,5 +579,11 @@
     "demon-slayer-hashira-training",
     "demon-slayer-final-selection"
   ],
-  "active_arc": null
+  "active_arc": null,
+  "last_velocity_snapshot": {
+    "video_id": "xjz_q9DNuDs",
+    "total_views": 9,
+    "timestamp": "2026-12-06T01:00:00.639460+00:00",
+    "hourly_velocity": 0
+  }
 }
