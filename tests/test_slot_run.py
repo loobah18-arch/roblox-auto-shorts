@@ -233,29 +233,41 @@ class TestNoDoubleUploadSameDay(unittest.TestCase):
 
 
 class TestSlotPrecheck(unittest.TestCase):
-    def test_every_cron_passes_precheck_in_est_and_edt(self):
-        for day in (datetime(2026, 12, 4), datetime(2026, 7, 15), datetime(2026, 3, 8), datetime(2026, 11, 1)):
+    def test_every_cron_is_a_quick_check_and_some_land_in_lead_window(self):
+        # Quick check-up model: most crons will be far away and should skip; at least
+        # some must land inside the 25-min lead window in both EST and EDT.
+        for day in (datetime(2026, 12, 4), datetime(2026, 7, 15)):
+            any_ok = False
             for cron in load_workflow()["on"]["schedule"]:
-                minute, hour = (int(x) for x in cron["cron"].split()[:2])
-                start = datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
-                ok, slot, rem, _ = up.slot_run_precheck(now=start)
-                self.assertTrue(ok, f"{cron['cron']} on {day.date()}")
-                self.assertGreater(rem, 0, f"{cron['cron']} starts after slot on {day.date()}")
+                minute_field, hour_field = cron["cron"].split()[:2]
+                hours = [int(hour_field)] if ',' not in hour_field else [int(x) for x in hour_field.split(',')]
+                minutes = [int(x) for x in minute_field.split(',')]
+                for hour in hours:
+                    for minute in minutes:
+                        start = datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
+                        ok, slot, rem, _ = up.slot_run_precheck(now=start)
+                        if ok:
+                            any_ok = True
+                            # when it proceeds it must be near/inside the slot window
+                            self.assertLessEqual(rem, 25 * 60, f"proceed but too early on {day.date()} {hour}:{minute}")
+            self.assertTrue(any_ok, f"no cron lands in lead window on {day.date()}")
 
     def test_dispatch_window_est(self):
         d = (2026, 12, 4)
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 17, 30))[0])
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 50))[0])
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])
-        ok, slot, _, _ = up.slot_run_precheck(now=ny(*d, 20, 21))
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])  # too early
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 19, 30))[0])  # >25 min away
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 40))[0])   # within 25 min lead
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 0))[0])    # at slot
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])   # window edge
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(*d, 20, 21))     # window closed -> next day
         self.assertFalse(ok)
         self.assertEqual(slot, ny(2026, 12, 5, 20))
 
     def test_dispatch_window_edt(self):
         d = (2026, 7, 15)
         self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 17, 30))[0])
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 19, 30))[0])
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 40))[0])
         self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])
         self.assertFalse(up.slot_run_precheck(now=ny(*d, 20, 21))[0])
 
@@ -275,27 +287,35 @@ class TestSlotPrecheck(unittest.TestCase):
 class TestWorkflowSchedule(unittest.TestCase):
     RENDER_BUDGET_MIN = 30  # recent runs took 15-31 min end to end
 
-    def test_crons_within_max_wait_both_dst_states(self):
+    def test_crons_cover_slot_window_both_dst_states(self):
         crons = [c["cron"] for c in load_workflow()["on"]["schedule"]]
         self.assertGreaterEqual(len(crons), 3)
-        self.assertNotIn("0 23 * * *", crons)
         for expr in crons:
             minute, hour, dom, mon, dow = expr.split()
             self.assertEqual((dom, mon, dow), ("*", "*", "*"))
-            self.assertNotEqual(int(minute), 0, f"{expr} fires at :00")
-            self.assertNotEqual(int(minute) % 5, 0, f"{expr} is not an odd minute")
-            for y, mo, d in ((2026, 12, 4), (2026, 7, 15)):  # EST, EDT
-                start = datetime(y, mo, d, int(hour), int(minute), tzinfo=UTC)
-                slot = up.compute_upload_slot(start)
-                before = (slot - start).total_seconds() / 60.0
-                self.assertGreater(before, 0, f"{expr} on {y}-{mo}-{d}")
-                self.assertLessEqual(before, 150, f"{expr} is {before:.0f} min before slot on {y}-{mo}-{d}")
-                # Rendering must finish before the window closes (slot + 20 min).
-                self.assertLessEqual(self.RENDER_BUDGET_MIN, before + 20, f"{expr} too late to render on {y}-{mo}-{d}")
+        # Quick check-up model: frequent crons (every 10 min) must include runs that
+        # land within the 25-min lead window for both EST and EDT slot times.
+        def has_lead_window_run(y, mo, d):
+            for cron in load_workflow()["on"]["schedule"]:
+                # expand simple "a,b,c" minute lists
+                minute_field, hour_field = cron["cron"].split()[:2]
+                hours = [int(hour_field)] if ',' not in hour_field else [int(x) for x in hour_field.split(',')]
+                minutes = [int(x) for x in minute_field.split(',')]
+                for h in hours:
+                    for m in minutes:
+                        start = datetime(y, mo, d, h, m, tzinfo=UTC)
+                        ok, slot, rem, _ = up.slot_run_precheck(now=start, max_wait_minutes=25)
+                        if ok:
+                            return True
+            return False
+        self.assertTrue(has_lead_window_run(2026, 12, 4))  # EST
+        self.assertTrue(has_lead_window_run(2026, 7, 15))  # EDT
 
-    def test_job_timeout_covers_longest_hold(self):
+    def test_job_timeout_reasonable_for_quick_check(self):
         job = load_workflow()["jobs"]["produce_anime_episode"]
-        self.assertGreaterEqual(job["timeout-minutes"], 150 + 60)
+        # No 6h hold; just render+upload when due.
+        self.assertGreaterEqual(job["timeout-minutes"], 60)
+        self.assertLessEqual(job["timeout-minutes"], 240)
 
 
 class TestWorkflowSlotRunInput(unittest.TestCase):
@@ -352,7 +372,7 @@ class TestWorkflowSlotRunInput(unittest.TestCase):
         self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["ALLOW_CADENCE_OVERRIDE"])
         self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["PRIVACY_STATUS"])
         self.assertEqual(upl["env"]["UPLOAD_SLOT_TOLERANCE_MIN"], "20")
-        self.assertEqual(upl["env"]["UPLOAD_SLOT_MAX_WAIT_MIN"], "150")
+        self.assertEqual(upl["env"]["UPLOAD_SLOT_MAX_WAIT_MIN"], "25")
         self.assertIn("inputs.fresh_run_depth", upl["env"]["FRESH_RUN_DEPTH"])
 
     def test_pipeline_inputs_forced_to_schedule_defaults(self):

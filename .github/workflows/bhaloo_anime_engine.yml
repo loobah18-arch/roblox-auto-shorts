@@ -2,17 +2,14 @@ name: "⚔️ Bhaloo Ji — Anime Explanation Engine"
 
 on:
   schedule:
-    # Daily upload slot: 8:00 PM America/New_York (±20 min, max gate wait 150 min).
+    # Daily upload slot: 8:00 PM America/New_York (±20 min).
     # Slot = 01:00 UTC in winter (EST, 6:30 AM IST) and 00:00 UTC in summer (EDT).
-    # GitHub can drop or delay scheduled runs (top-of-hour runs most of all), so several
-    # odd-minute triggers are used. Each starts within 150 min of the slot in BOTH EST and
-    # EDT (EST: 143/127/107/83 min before; EDT: 83/67/47/23 min before) and early enough to
-    # render before slot + 20 min in EDT. The `slot` concurrency group runs them one at a
-    # time; later duplicates skip at the slot precheck or are blocked by the 20h slot gap.
-    - cron: "37 22 * * *"
-    - cron: "53 22 * * *"
-    - cron: "13 23 * * *"
-    - cron: "37 23 * * *"
+    # No long waiting: each run is a quick slot precheck and exits if it can't land.
+    # Frequent 10-min check-ups (22:07-00:57 UTC) cover the window in BOTH EST and EDT,
+    # so a late/dropped GitHub delivery is recovered by the next check.
+    - cron: "7,17,27,37,47,57 22 * * *"
+    - cron: "7,17,27,37,47,57 23 * * *"
+    - cron: "7,17,27,37,47,57 0 * * *"
   workflow_dispatch:
     inputs:
       arc:
@@ -95,9 +92,9 @@ jobs:
     env:
       # true for cron runs and for workflow_dispatch with slot_run=true.
       SLOT_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.slot_run == true || inputs.slot_run == 'true'))) && 'true' || 'false' }}
-    # Earliest cron (22:37 UTC) is 143 min before the winter slot (01:00 UTC); the gate holds
-    # at most 150 min, plus upload/remediation and post steps.
-    timeout-minutes: 240
+    # Quick check-up model: no long slot-gate sleep. Runs render/upload only when the
+    # 8 PM New York slot is due now (checked by slot precheck / uploader slot gate).
+    timeout-minutes: 120
 
     steps:
       - name: 📥 Check out repository
@@ -136,14 +133,15 @@ jobs:
           pip install gdown>=5.1.0
 
       - name: 🗓️ Slot precheck (slot runs)
-        # Skips rendering/upload when this slot run can no longer land on today's 8 PM
-        # New York slot (e.g. a duplicate cron run queued behind the one that uploaded).
+        # Quick catalogue check-up (no long wait): proceeds only when the 8 PM New York
+        # slot is within the lead window / already open. Otherwise exits so the next
+        # cron check-up can re-evaluate. Writes tracker/next_upload_plan.json each time.
         # Fails open: if the check itself errors, the uploader's own gates still decide.
         id: slot_precheck
         if: ${{ env.SLOT_RUN == 'true' }}
         env:
           UPLOAD_SLOT_TOLERANCE_MIN: "20"
-          UPLOAD_SLOT_MAX_WAIT_MIN: "150"
+          UPLOAD_SLOT_MAX_WAIT_MIN: "25"
         run: |
           python3 scripts/anime_youtube_uploader.py --slot-precheck || echo "proceed=true" >> "$GITHUB_OUTPUT"
 
@@ -218,7 +216,7 @@ jobs:
           ALLOW_CADENCE_OVERRIDE: ${{ env.SLOT_RUN != 'true' && inputs.allow_cadence_override || 'false' }}
           FRESH_RUN_DEPTH: ${{ inputs.fresh_run_depth || '0' }}
           UPLOAD_SLOT_TOLERANCE_MIN: "20"
-          UPLOAD_SLOT_MAX_WAIT_MIN: "150"
+          UPLOAD_SLOT_MAX_WAIT_MIN: "25"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -256,7 +254,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           TARGET_BRANCH="${GITHUB_REF_NAME:-main}"
-          git add tracker/anime_history.json tracker/anime_catalog.json || true
+          git add tracker/anime_history.json tracker/anime_catalog.json tracker/next_upload_plan.json || true
           if git diff --cached --quiet; then
             echo "No anime tracking changes to commit."
             exit 0

@@ -212,8 +212,9 @@ UPLOAD_SLOT_TZ = "America/New_York"
 UPLOAD_SLOT_HOUR = 20
 UPLOAD_SLOT_MINUTE = 0
 UPLOAD_SLOT_TOLERANCE_MIN = 20.0   # upload must land within slot ± 20 min
-UPLOAD_SLOT_MAX_WAIT_MIN = 150.0   # longest the gate will sleep inside a run
+UPLOAD_SLOT_MAX_WAIT_MIN = 25.0    # quick check-up: only proceed when close to slot (no long wait)
 SLOT_MIN_GAP_HOURS = 20.0          # never two uploads within 20h, even in slot mode
+NEXT_UPLOAD_PLAN_PATH = TRACKER_DIR / "next_upload_plan.json"
 
 
 def _env_float(name: str, default: float) -> float:
@@ -246,9 +247,8 @@ def slot_run_precheck(
 
     Returns (proceed, slot_utc, seconds_until_slot, reason). A slot run proceeds only
     if today's slot window is still open (now <= slot + tolerance) and the slot is at
-    most max_wait away, i.e. the same condition the uploader's slot gate applies later.
-    Runs that could never land on the slot (duplicate cron runs queued behind an earlier
-    one, or a run GitHub started far too late or too early) skip rendering entirely.
+    most max_wait away. Quick check-up model: no long wait; cron check-ups re-run
+    until the slot is close, then the pipeline renders/uploads within the window.
     """
     if max_wait_minutes is None:
         max_wait_minutes = _env_float("UPLOAD_SLOT_MAX_WAIT_MIN", UPLOAD_SLOT_MAX_WAIT_MIN)
@@ -262,10 +262,38 @@ def slot_run_precheck(
     remaining = (slot - now_utc).total_seconds()
     if remaining > max_wait_minutes * 60.0:
         reason = (f"Next slot {local_str} is {remaining / 3600.0:.2f}h away "
-                  f"(> {max_wait_minutes:.0f} min max wait): this slot run cannot land on it. Skipping render.")
+                  f"(> {max_wait_minutes:.0f} min lead): not due yet. Quick check only; next cron will recheck.")
         return False, slot, remaining, reason
     reason = f"Slot {local_str} reachable ({remaining / 60.0:.1f} min away, window ±{tolerance_minutes:.0f} min). Proceeding."
     return True, slot, remaining, reason
+
+
+def write_next_upload_plan(proceed: bool, slot_at: datetime, remaining: float, reason: str, history: dict | None = None) -> dict:
+    """Write a catalogue file describing the next planned upload decision.
+
+    Updated on every slot precheck so scheduling is driven by code/catalogue, not a long sleep.
+    """
+    now_utc = datetime.now(timezone.utc)
+    last = get_latest_upload_time(history, is_full=False) or get_latest_upload_time(history, is_full=None)
+    plan = {
+        "updated_at_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "proceed": bool(proceed),
+        "reason": reason,
+        "next_slot_utc": slot_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "next_slot_local": slot_at.astimezone(ZoneInfo(UPLOAD_SLOT_TZ)).strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "seconds_until_slot": round(remaining, 1),
+        "last_upload_utc": last.strftime("%Y-%m-%dT%H:%M:%SZ") if last else None,
+        "slot_timezone": UPLOAD_SLOT_TZ,
+        "slot_hour": UPLOAD_SLOT_HOUR,
+        "slot_minute": UPLOAD_SLOT_MINUTE,
+        "tolerance_minutes": UPLOAD_SLOT_TOLERANCE_MIN,
+    }
+    try:
+        NEXT_UPLOAD_PLAN_PATH.parent.mkdir(parents=True, exist_ok=True)
+        NEXT_UPLOAD_PLAN_PATH.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    except Exception as exc:
+        log(f"⚠️ Could not write next_upload_plan.json ({exc}); continuing.")
+    return plan
 
 
 def compute_upload_slot(
@@ -1718,13 +1746,20 @@ if __name__ == "__main__":
 
     if args.slot_precheck:
         proceed, slot_at, rem, reason = slot_run_precheck()
+        # Catalogue: always record the next planned slot decision (no long wait model).
+        try:
+            history = load_history()
+        except Exception:
+            history = None
+        plan = write_next_upload_plan(proceed, slot_at, rem, reason, history=history)
         log(("✅ " if proceed else "⏭️ ") + f"[SlotPrecheck] {reason}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as fh:
                 fh.write(f"proceed={'true' if proceed else 'false'}\n")
                 fh.write(f"slot_utc={slot_at.isoformat()}\n")
-        print(json.dumps({"proceed": proceed, "slot_utc": slot_at.isoformat(), "seconds_until_slot": rem, "reason": reason}, indent=2))
+                fh.write(f"next_slot_local={plan.get('next_slot_local','')}\n")
+        print(json.dumps({"proceed": proceed, "slot_utc": slot_at.isoformat(), "seconds_until_slot": rem, "reason": reason, "plan": plan}, indent=2))
         sys.exit(0)
 
     if not args.dir:
