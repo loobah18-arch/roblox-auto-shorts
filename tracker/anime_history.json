@@ -63,7 +63,8 @@
     "demon-slayer-s05e06",
     "demon-slayer-s05e07",
     "demon-slayer-s05e08",
-    "demon-slayer-final-selection"
+    "demon-slayer-final-selection",
+    "demon-slayer-first-mission"
   ],
   "uploaded_parts": [
     {
@@ -566,9 +567,18 @@
       "url": "https://youtube.com/shorts/Np79lq4Uq_Y",
       "title": "Climax Strike | Story Recap Explanation Part 3 #shorts",
       "uploaded_at": "2026-12-06T01:00:14Z"
+    },
+    {
+      "episode_key": "demon-slayer-first-mission",
+      "part": 4,
+      "is_full_video": false,
+      "video_id": "KQFRtRUFbz4",
+      "url": "https://youtube.com/shorts/KQFRtRUFbz4",
+      "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
+      "uploaded_at": "2026-12-09T07:06:44Z"
     }
   ],
-  "last_updated": "2026-12-01T23:47:36Z",
+  "last_updated": "2026-12-09T07:06:47Z",
   "active_episode": null,
   "completed_arcs": [
     "demon-slayer-mount-natagumo",
@@ -577,13 +587,14 @@
     "demon-slayer-entertainment-district",
     "demon-slayer-swordsmith-village",
     "demon-slayer-hashira-training",
-    "demon-slayer-final-selection"
+    "demon-slayer-final-selection",
+    "demon-slayer-first-mission"
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "xjz_q9DNuDs",
-    "total_views": 9,
-    "timestamp": "2026-12-06T01:00:00.639460+00:00",
+    "video_id": "Np79lq4Uq_Y",
+    "total_views": 20,
+    "timestamp": "2026-12-09T07:06:30.085550+00:00",
     "hourly_velocity": 0
   }
 }

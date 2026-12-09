@@ -1,13 +1,16 @@
 {
-  "updated_at_utc": "2026-12-09T06:38:40Z",
-  "proceed": false,
-  "reason": "Next slot 2026-12-09 20:00 EST is 18.36h away (> 25 min lead): not due yet. Quick check only; next cron will recheck.",
-  "next_slot_utc": "2026-12-10T01:00:00Z",
-  "next_slot_local": "2026-12-09 20:00:00 EST",
-  "seconds_until_slot": 66079.5,
+  "updated_at_utc": "2026-12-09T06:54:28Z",
+  "proceed": true,
+  "reason": "Catch-up: slot 2026-12-08 20:00 EST passed 354.5 min ago (within 12h late grace). Proceeding now instead of losing the day.",
+  "next_slot_utc": "2026-12-09T01:00:00Z",
+  "next_slot_local": "2026-12-08 20:00:00 EST",
+  "seconds_until_slot": -21268.5,
+  "catch_up": true,
   "last_upload_utc": "2026-12-06T01:00:14Z",
   "slot_timezone": "America/New_York",
   "slot_hour": 20,
   "slot_minute": 0,
-  "tolerance_minutes": 20.0
+  "tolerance_minutes": 20.0,
+  "lead_minutes": 90.0,
+  "late_grace_minutes": 720.0
 }
