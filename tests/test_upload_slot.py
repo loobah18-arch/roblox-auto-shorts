@@ -107,17 +107,37 @@ class TestWaitForUploadSlot(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(sleeps, [])
 
-    def test_missed_window_defers(self):
+    def test_missed_window_still_catches_up(self):
+        # GitHub delivers these crons hours late; a late run must not lose the day.
         sleeps = []
         ok, slot, rem = up.wait_for_upload_slot(
             now=utc(2026, 12, 4, 1, 45), max_wait_minutes=150, tolerance_minutes=20, sleep_fn=sleeps.append)
+        self.assertTrue(ok)
+        self.assertEqual(slot, utc(2026, 12, 4, 1))
+        self.assertEqual(sleeps, [])
+        self.assertEqual(rem, 0.0)
+
+    def test_on_time_window_still_defers_after_tolerance(self):
+        # Explicit small late grace reproduces the original ±20-min on-time window.
+        sleeps = []
+        ok, slot, rem = up.wait_for_upload_slot(
+            now=utc(2026, 12, 4, 1, 45), max_wait_minutes=150, tolerance_minutes=20,
+            late_grace_minutes=20, sleep_fn=sleeps.append)
         self.assertFalse(ok)
         self.assertEqual(slot, utc(2026, 12, 5, 1))
         self.assertEqual(sleeps, [])
 
+    def test_late_run_beyond_grace_defers(self):
+        # 09:00 ET the next day is past the 12h catch-up window.
+        ok, slot, _ = up.wait_for_upload_slot(
+            now=utc(2026, 12, 4, 14), max_wait_minutes=150, tolerance_minutes=20, sleep_fn=lambda s: None)
+        self.assertFalse(ok)
+        self.assertEqual(slot, utc(2026, 12, 5, 1))
+
     def test_too_early_defers(self):
+        # 13:00 ET: past the previous slot's catch-up grace and hours before today's slot.
         ok, _, rem = up.wait_for_upload_slot(
-            now=utc(2026, 12, 3, 12), max_wait_minutes=150, tolerance_minutes=20, sleep_fn=lambda s: None)
+            now=utc(2026, 12, 3, 18), max_wait_minutes=150, tolerance_minutes=20, sleep_fn=lambda s: None)
         self.assertFalse(ok)
         self.assertGreater(rem, 150 * 60)
 
@@ -161,7 +181,7 @@ class TestPackageSlotGate(unittest.TestCase):
                  patch("anime_youtube_uploader.load_history", return_value={}), \
                  patch("anime_youtube_uploader.get_youtube_service") as yt, \
                  patch("anime_youtube_uploader.upload_video_file") as upl:
-                res = up.upload_episode_package(td, live=True, use_upload_slot=True, now=utc(2026, 12, 3, 12))
+                res = up.upload_episode_package(td, live=True, use_upload_slot=True, now=utc(2026, 12, 3, 18))
             self.assertEqual(res["status"], "deferred_upload_slot")
             upl.assert_not_called()
             yt.assert_not_called()

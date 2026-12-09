@@ -109,7 +109,8 @@ class TestSlotRunPackage(unittest.TestCase):
              patch("anime_youtube_uploader.load_history", return_value={}), \
              patch("anime_youtube_uploader.get_youtube_service") as yt, \
              patch("anime_youtube_uploader.upload_video_file") as upl:
-            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12), slot_run=True,
+            # 13:00 ET: far from the slot and past the previous slot's catch-up grace.
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 18), slot_run=True,
                             allow_cadence_override=True, use_upload_slot=False)
         self.assertEqual(res["status"], "deferred_upload_slot")
         upl.assert_not_called()
@@ -120,7 +121,7 @@ class TestSlotRunPackage(unittest.TestCase):
              patch.dict(os.environ, {"SLOT_RUN": "true", "ALLOW_CADENCE_OVERRIDE": "true"}), \
              patch("anime_youtube_uploader.load_history", return_value={}), \
              patch("anime_youtube_uploader.upload_video_file") as upl:
-            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12), allow_cadence_override=True)
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 18), allow_cadence_override=True)
         self.assertEqual(res["status"], "deferred_upload_slot")
         upl.assert_not_called()
 
@@ -155,7 +156,7 @@ class TestSlotRunPackage(unittest.TestCase):
              patch.dict(os.environ, {"ALLOW_CADENCE_OVERRIDE": "false", "SLOT_RUN": "false"}), \
              patch("anime_youtube_uploader.load_history", return_value={}), \
              patch("anime_youtube_uploader.upload_video_file") as upl:
-            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 12))
+            res = self._run(td, _short_summary(td), utc(2026, 12, 3, 18))
         self.assertEqual(res["status"], "deferred_upload_slot")
         upl.assert_not_called()
 
@@ -218,12 +219,23 @@ class TestNoDoubleUploadSameDay(unittest.TestCase):
         self.assertEqual(res[1]["status"], "deferred_cadence")
 
     def test_late_second_run_skips_at_slot_gate(self):
-        # A cron run that starts after the window has closed defers to the next day's slot.
+        # The first run uploaded; the second run 28 min later is blocked by the 20h gap.
         slot = ny(2026, 12, 4, 20)
         res, uploads, _ = self._simulate(_short_summary, slot + timedelta(minutes=2),
                                          slot + timedelta(minutes=30), {"slot_run": True})
         self.assertEqual(len(uploads), 1)
         self.assertIn(res[1]["status"], ("deferred_cadence", "deferred_upload_slot"))
+
+    def test_late_cron_still_uploads_same_day(self):
+        # GitHub delivered the cron ~3h late (the Dec 7/8 failure mode). It must still
+        # upload that day's video instead of skipping to tomorrow.
+        slot = ny(2026, 12, 4, 20)
+        res, uploads, hist = self._simulate(_short_summary, slot + timedelta(hours=3),
+                                            slot + timedelta(hours=3, minutes=10), {"slot_run": True})
+        self.assertEqual(len(uploads), 1)
+        self.assertNotIn(res[0]["status"], ("deferred_cadence", "deferred_upload_slot"))
+        self.assertEqual(res[1]["status"], "deferred_cadence")
+        self.assertEqual(len(hist["uploaded_parts"]), 1)
 
     def test_next_day_slot_still_uploads(self):
         slot = ny(2026, 12, 4, 20)
@@ -234,8 +246,8 @@ class TestNoDoubleUploadSameDay(unittest.TestCase):
 
 class TestSlotPrecheck(unittest.TestCase):
     def test_every_cron_is_a_quick_check_and_some_land_in_lead_window(self):
-        # Quick check-up model: most crons will be far away and should skip; at least
-        # some must land inside the 25-min lead window in both EST and EDT.
+        # Most crons are far from the slot and exit in seconds; at least some must
+        # land inside the lead window in both EST and EDT (on-time delivery case).
         for day in (datetime(2026, 12, 4), datetime(2026, 7, 15)):
             any_ok = False
             for cron in load_workflow()["on"]["schedule"]:
@@ -248,34 +260,56 @@ class TestSlotPrecheck(unittest.TestCase):
                         ok, slot, rem, _ = up.slot_run_precheck(now=start)
                         if ok:
                             any_ok = True
-                            # when it proceeds it must be near/inside the slot window
-                            self.assertLessEqual(rem, 25 * 60, f"proceed but too early on {day.date()} {hour}:{minute}")
+                            # when it proceeds on time it must be within the lead window
+                            self.assertLessEqual(rem, up.UPLOAD_SLOT_MAX_WAIT_MIN * 60,
+                                                 f"proceed but too early on {day.date()} {hour}:{minute}")
             self.assertTrue(any_ok, f"no cron lands in lead window on {day.date()}")
 
     def test_dispatch_window_est(self):
         d = (2026, 12, 4)
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])  # too early
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 19, 30))[0])  # >25 min away
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 40))[0])   # within 25 min lead
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])  # > 90 min early
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 18, 31))[0])   # inside 90-min lead
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 30))[0])   # inside lead
         self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 0))[0])    # at slot
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])   # window edge
-        ok, slot, _, _ = up.slot_run_precheck(now=ny(*d, 20, 21))     # window closed -> next day
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])   # just after slot
+        # A delayed GitHub delivery still catches up instead of losing the day.
+        ok, slot, rem, _ = up.slot_run_precheck(now=ny(*d, 20, 21))
+        self.assertTrue(ok)
+        self.assertEqual(slot, ny(2026, 12, 4, 20))
+        self.assertLess(rem, 0)
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(2026, 12, 5, 3, 0))   # 7h late
+        self.assertTrue(ok)
+        self.assertEqual(slot, ny(2026, 12, 4, 20))
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(2026, 12, 5, 7, 59))  # 11h59m late
+        self.assertTrue(ok)
+        # Past the 12h grace the next day's slot is the target again.
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(2026, 12, 5, 8, 1))
         self.assertFalse(ok)
         self.assertEqual(slot, ny(2026, 12, 5, 20))
 
     def test_dispatch_window_edt(self):
         d = (2026, 7, 15)
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 19, 30))[0])
-        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 40))[0])
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 17, 29))[0])  # > 90 min early
+        self.assertFalse(up.slot_run_precheck(now=ny(*d, 18, 29))[0])  # 91 min early
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 18, 31))[0])   # 89 min early
+        self.assertTrue(up.slot_run_precheck(now=ny(*d, 19, 30))[0])
         self.assertTrue(up.slot_run_precheck(now=ny(*d, 20, 20))[0])
-        self.assertFalse(up.slot_run_precheck(now=ny(*d, 20, 21))[0])
+        ok, slot, rem, _ = up.slot_run_precheck(now=ny(*d, 20, 21))
+        self.assertTrue(ok)
+        self.assertEqual(slot.astimezone(NY).hour, 20)
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(2026, 7, 16, 7, 59))
+        self.assertTrue(ok)
+        ok, slot, _, _ = up.slot_run_precheck(now=ny(2026, 7, 16, 8, 1))
+        self.assertFalse(ok)
+        self.assertEqual(slot, ny(2026, 7, 16, 20))
 
     def test_cli_writes_github_output(self):
         import subprocess
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "out"
-            env = dict(os.environ, GITHUB_OUTPUT=str(out))
+            # Keep the tracked tracker/next_upload_plan.json untouched by the test.
+            env = dict(os.environ, GITHUB_OUTPUT=str(out),
+                       NEXT_UPLOAD_PLAN_PATH=str(Path(td) / "plan.json"))
             r = subprocess.run([sys.executable, str(ROOT / "scripts" / "anime_youtube_uploader.py"), "--slot-precheck"],
                                capture_output=True, text=True, env=env, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -293,8 +327,8 @@ class TestWorkflowSchedule(unittest.TestCase):
         for expr in crons:
             minute, hour, dom, mon, dow = expr.split()
             self.assertEqual((dom, mon, dow), ("*", "*", "*"))
-        # Quick check-up model: frequent crons (every 10 min) must include runs that
-        # land within the 25-min lead window for both EST and EDT slot times.
+        # Frequent crons (every 10 min) must include runs that land inside the 90-min
+        # lead window for both EST and EDT slot times (on-time GitHub delivery case).
         def has_lead_window_run(y, mo, d):
             for cron in load_workflow()["on"]["schedule"]:
                 # expand simple "a,b,c" minute lists
@@ -304,8 +338,8 @@ class TestWorkflowSchedule(unittest.TestCase):
                 for h in hours:
                     for m in minutes:
                         start = datetime(y, mo, d, h, m, tzinfo=UTC)
-                        ok, slot, rem, _ = up.slot_run_precheck(now=start, max_wait_minutes=25)
-                        if ok:
+                        ok, slot, rem, _ = up.slot_run_precheck(now=start)
+                        if ok and rem >= 0:
                             return True
             return False
         self.assertTrue(has_lead_window_run(2026, 12, 4))  # EST
@@ -313,8 +347,8 @@ class TestWorkflowSchedule(unittest.TestCase):
 
     def test_job_timeout_reasonable_for_quick_check(self):
         job = load_workflow()["jobs"]["produce_anime_episode"]
-        # No 6h hold; just render+upload when due.
-        self.assertGreaterEqual(job["timeout-minutes"], 60)
+        # Long enough for the 90-min lead hold + render/upload, not a 6h nap.
+        self.assertGreaterEqual(job["timeout-minutes"], 120)
         self.assertLessEqual(job["timeout-minutes"], 240)
 
 
@@ -372,7 +406,8 @@ class TestWorkflowSlotRunInput(unittest.TestCase):
         self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["ALLOW_CADENCE_OVERRIDE"])
         self.assertIn("env.SLOT_RUN != 'true'", upl["env"]["PRIVACY_STATUS"])
         self.assertEqual(upl["env"]["UPLOAD_SLOT_TOLERANCE_MIN"], "20")
-        self.assertEqual(upl["env"]["UPLOAD_SLOT_MAX_WAIT_MIN"], "25")
+        self.assertEqual(upl["env"]["UPLOAD_SLOT_MAX_WAIT_MIN"], "90")
+        self.assertEqual(upl["env"]["UPLOAD_SLOT_LATE_GRACE_MIN"], "720")
         self.assertIn("inputs.fresh_run_depth", upl["env"]["FRESH_RUN_DEPTH"])
 
     def test_pipeline_inputs_forced_to_schedule_defaults(self):
@@ -383,6 +418,57 @@ class TestWorkflowSlotRunInput(unittest.TestCase):
 
     def test_history_commit_still_always(self):
         self.assertEqual(self._step("Commit Updated Anime History")["if"], "always()")
+
+
+class TestDelayedCronCoverage(unittest.TestCase):
+    """GitHub can deliver scheduled runs hours late; every ET day still needs an upload.
+
+    Reproduces the Dec 7/8 failure mode: the 8 PM slot passed before the run arrived.
+    """
+
+    DELAYS_MIN = (0, 60, 180, 300, 480, 660)  # 0h to 11h late
+    RENDER_BUFFER_MIN = 20
+
+    def _configured_cron_minutes(self):
+        out = []
+        for entry in load_workflow()["on"]["schedule"]:
+            minute_field, hour_field = entry["cron"].split()[:2]
+            hours = [int(hour_field)] if ',' not in hour_field else [int(x) for x in hour_field.split(',')]
+            minutes = [int(x) for x in minute_field.split(',')]
+            out.extend(h * 60 + m for h in hours for m in minutes)
+        return sorted(out)
+
+    def test_every_day_has_an_accepted_run_for_0_to_11h_delays(self):
+        cron_minutes = self._configured_cron_minutes()
+        day = datetime(2026, 1, 1, tzinfo=UTC)
+        checked = 0
+        while day.year == 2026:
+            slot = datetime(day.year, day.month, day.day, up.UPLOAD_SLOT_HOUR, up.UPLOAD_SLOT_MINUTE,
+                            tzinfo=NY).astimezone(UTC)
+            # Cron triggers anchored on the UTC day of/around the slot.
+            base = slot.replace(hour=0, minute=0)  # slot's UTC midnight (winter) or local-day midnight
+            triggers = []
+            for anchor in (base - timedelta(days=1), base):
+                triggers.extend(anchor + timedelta(minutes=m) for m in cron_minutes)
+            for delay in self.DELAYS_MIN:
+                ok_any = False
+                for trig in triggers:
+                    delivered = trig + timedelta(minutes=delay)
+                    ok, target, _, _ = up.slot_run_precheck(now=delivered)
+                    if ok and target == slot:
+                        finished_render = delivered + timedelta(minutes=self.RENDER_BUFFER_MIN)
+                        gate_ok, _, _ = up.wait_for_upload_slot(
+                            now=finished_render, sleep_fn=lambda s: None)
+                        if gate_ok:
+                            ok_any = True
+                            break
+                self.assertTrue(
+                    ok_any,
+                    f"no accepted run for ET day {day.date()} with {delay} min GitHub delay",
+                )
+            checked += 1
+            day += timedelta(days=1)
+        self.assertEqual(checked, 365)
 
 
 if __name__ == "__main__":

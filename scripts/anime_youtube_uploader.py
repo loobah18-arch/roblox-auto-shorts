@@ -211,10 +211,11 @@ def ensure_upload_cadence(
 UPLOAD_SLOT_TZ = "America/New_York"
 UPLOAD_SLOT_HOUR = 20
 UPLOAD_SLOT_MINUTE = 0
-UPLOAD_SLOT_TOLERANCE_MIN = 20.0   # upload must land within slot ± 20 min
-UPLOAD_SLOT_MAX_WAIT_MIN = 25.0    # quick check-up: only proceed when close to slot (no long wait)
+UPLOAD_SLOT_TOLERANCE_MIN = 20.0   # on-time upload window used for reporting
+UPLOAD_SLOT_MAX_WAIT_MIN = 90.0    # a run this early renders, then holds for the slot
+UPLOAD_SLOT_LATE_GRACE_MIN = 720.0 # a delayed run may still catch up this late (12h)
 SLOT_MIN_GAP_HOURS = 20.0          # never two uploads within 20h, even in slot mode
-NEXT_UPLOAD_PLAN_PATH = TRACKER_DIR / "next_upload_plan.json"
+NEXT_UPLOAD_PLAN_PATH = Path(os.environ.get("NEXT_UPLOAD_PLAN_PATH") or (TRACKER_DIR / "next_upload_plan.json"))
 
 
 def _env_float(name: str, default: float) -> float:
@@ -242,28 +243,43 @@ def slot_run_precheck(
     now: datetime | None = None,
     max_wait_minutes: float | None = None,
     tolerance_minutes: float | None = None,
+    late_grace_minutes: float | None = None,
 ) -> tuple[bool, datetime, float, str]:
     """Cheap check at the start of a slot run, before rendering.
 
-    Returns (proceed, slot_utc, seconds_until_slot, reason). A slot run proceeds only
-    if today's slot window is still open (now <= slot + tolerance) and the slot is at
-    most max_wait away. Quick check-up model: no long wait; cron check-ups re-run
-    until the slot is close, then the pipeline renders/uploads within the window.
+    Returns (proceed, slot_utc, seconds_until_slot, reason). A slot run proceeds when:
+    - the slot is due within ``max_wait_minutes`` (render now, hold for the slot), or
+    - the slot passed less than ``late_grace_minutes`` ago (GitHub delivered the cron
+      late: catch up immediately instead of losing the day).
+
+    GitHub's scheduled runs are regularly delivered hours late (observed 3-9h in this
+    repo), so the catch-up branch is what keeps the daily upload alive. Everything far
+    from the slot still exits in seconds so frequent cron check-ups stay cheap.
     """
     if max_wait_minutes is None:
         max_wait_minutes = _env_float("UPLOAD_SLOT_MAX_WAIT_MIN", UPLOAD_SLOT_MAX_WAIT_MIN)
     if tolerance_minutes is None:
         tolerance_minutes = _env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN)
+    if late_grace_minutes is None:
+        late_grace_minutes = _env_float("UPLOAD_SLOT_LATE_GRACE_MIN", UPLOAD_SLOT_LATE_GRACE_MIN)
     now_utc = now or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
-    slot = compute_upload_slot(now_utc, tolerance_minutes=tolerance_minutes)
+    slot = compute_upload_slot(
+        now_utc,
+        tolerance_minutes=tolerance_minutes,
+        late_grace_minutes=late_grace_minutes,
+    )
     local_str = slot.astimezone(ZoneInfo(UPLOAD_SLOT_TZ)).strftime("%Y-%m-%d %H:%M %Z")
     remaining = (slot - now_utc).total_seconds()
     if remaining > max_wait_minutes * 60.0:
         reason = (f"Next slot {local_str} is {remaining / 3600.0:.2f}h away "
                   f"(> {max_wait_minutes:.0f} min lead): not due yet. Quick check only; next cron will recheck.")
         return False, slot, remaining, reason
+    if remaining < 0:
+        reason = (f"Catch-up: slot {local_str} passed {-remaining / 60.0:.1f} min ago "
+                  f"(within {late_grace_minutes / 60.0:.0f}h late grace). Proceeding now instead of losing the day.")
+        return True, slot, remaining, reason
     reason = f"Slot {local_str} reachable ({remaining / 60.0:.1f} min away, window ±{tolerance_minutes:.0f} min). Proceeding."
     return True, slot, remaining, reason
 
@@ -282,11 +298,14 @@ def write_next_upload_plan(proceed: bool, slot_at: datetime, remaining: float, r
         "next_slot_utc": slot_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "next_slot_local": slot_at.astimezone(ZoneInfo(UPLOAD_SLOT_TZ)).strftime("%Y-%m-%d %H:%M:%S %Z"),
         "seconds_until_slot": round(remaining, 1),
+        "catch_up": bool(remaining < 0),
         "last_upload_utc": last.strftime("%Y-%m-%dT%H:%M:%SZ") if last else None,
         "slot_timezone": UPLOAD_SLOT_TZ,
         "slot_hour": UPLOAD_SLOT_HOUR,
         "slot_minute": UPLOAD_SLOT_MINUTE,
         "tolerance_minutes": UPLOAD_SLOT_TOLERANCE_MIN,
+        "lead_minutes": UPLOAD_SLOT_MAX_WAIT_MIN,
+        "late_grace_minutes": UPLOAD_SLOT_LATE_GRACE_MIN,
     }
     try:
         NEXT_UPLOAD_PLAN_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -302,22 +321,28 @@ def compute_upload_slot(
     hour: int = UPLOAD_SLOT_HOUR,
     minute: int = UPLOAD_SLOT_MINUTE,
     tolerance_minutes: float = UPLOAD_SLOT_TOLERANCE_MIN,
+    late_grace_minutes: float | None = None,
 ) -> datetime:
-    """Returns (in UTC) the next daily slot whose tolerance window has not yet closed.
+    """Returns (in UTC) the next daily slot whose window has not yet closed.
 
     The slot is a local wall-clock time in tz_name, so DST shifts move it in UTC
     (20:00 New York is 00:00 UTC in summer and 01:00 UTC in winter).
+
+    ``late_grace_minutes`` (when given) is how long *after* the slot the passed slot
+    stays eligible. That lets a delayed cron run catch up on the same day's upload
+    instead of skipping to the next day. It never extends the early side.
     """
     now_utc = now or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
     tz = ZoneInfo(tz_name)
     local_day = now_utc.astimezone(tz).date()
-    tol = timedelta(minutes=tolerance_minutes)
+    grace = tolerance_minutes if late_grace_minutes is None else late_grace_minutes
+    grace_td = timedelta(minutes=grace)
     for offset in (-1, 0, 1):
         d = local_day + timedelta(days=offset)
         slot = datetime(d.year, d.month, d.day, hour, minute, tzinfo=tz).astimezone(timezone.utc)
-        if now_utc <= slot + tol:
+        if now_utc <= slot + grace_td:
             return slot
     d = local_day + timedelta(days=2)
     return datetime(d.year, d.month, d.day, hour, minute, tzinfo=tz).astimezone(timezone.utc)
@@ -336,6 +361,7 @@ def wait_for_upload_slot(
     now: datetime | None = None,
     max_wait_minutes: float | None = None,
     tolerance_minutes: float | None = None,
+    late_grace_minutes: float | None = None,
     sleep_fn=time.sleep,
     tz_name: str = UPLOAD_SLOT_TZ,
     hour: int = UPLOAD_SLOT_HOUR,
@@ -344,23 +370,29 @@ def wait_for_upload_slot(
     """Gate that holds the upload until the daily slot.
 
     Returns (can_upload_now, slot_utc, seconds_waited_or_remaining):
-    - inside [slot, slot + tolerance]: proceed immediately.
-    - before the slot and within max_wait: sleep until the slot, then proceed.
-    - otherwise (slot too far away, or today's window already closed): defer.
+    - inside [slot - max_wait, slot]: sleep until the slot, then proceed.
+    - inside [slot, slot + late_grace]: proceed immediately (late catch-up).
+    - otherwise (slot too far away, or the catch-up window already closed): defer.
     """
     if max_wait_minutes is None:
         max_wait_minutes = _env_float("UPLOAD_SLOT_MAX_WAIT_MIN", UPLOAD_SLOT_MAX_WAIT_MIN)
     if tolerance_minutes is None:
         tolerance_minutes = _env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN)
+    if late_grace_minutes is None:
+        late_grace_minutes = _env_float("UPLOAD_SLOT_LATE_GRACE_MIN", UPLOAD_SLOT_LATE_GRACE_MIN)
     now_utc = now or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
-    slot = compute_upload_slot(now_utc, tz_name, hour, minute, tolerance_minutes)
+    slot = compute_upload_slot(
+        now_utc, tz_name, hour, minute, tolerance_minutes,
+        late_grace_minutes=late_grace_minutes,
+    )
     local_str = slot.astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d %H:%M %Z")
     remaining = (slot - now_utc).total_seconds()
 
     if remaining <= 0:
-        log(f"✅ [SlotGate] Inside upload window for slot {local_str} ({-remaining / 60.0:.1f} min after slot). Proceeding.")
+        log(f"✅ [SlotGate] Late catch-up for slot {local_str} ({-remaining / 60.0:.1f} min after slot, "
+            f"within {late_grace_minutes / 60.0:.0f}h grace). Proceeding.")
         return True, slot, 0.0
 
     if remaining > max_wait_minutes * 60.0:
@@ -1017,6 +1049,7 @@ def _upload_episode_package_impl(
             slot_utc = compute_upload_slot(
                 now_utc,
                 tolerance_minutes=_env_float("UPLOAD_SLOT_TOLERANCE_MIN", UPLOAD_SLOT_TOLERANCE_MIN),
+                late_grace_minutes=_env_float("UPLOAD_SLOT_LATE_GRACE_MIN", UPLOAD_SLOT_LATE_GRACE_MIN),
             )
             check_at: datetime | None = max(now_utc, slot_utc)
             short_cadence = slot_cadence_hours(cadence_hours)

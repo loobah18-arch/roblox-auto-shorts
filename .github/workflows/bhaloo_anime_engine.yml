@@ -4,9 +4,11 @@ on:
   schedule:
     # Daily upload slot: 8:00 PM America/New_York (±20 min).
     # Slot = 01:00 UTC in winter (EST, 6:30 AM IST) and 00:00 UTC in summer (EDT).
-    # No long waiting: each run is a quick slot precheck and exits if it can't land.
-    # Frequent 10-min check-ups (22:07-00:57 UTC) cover the window in BOTH EST and EDT,
-    # so a late/dropped GitHub delivery is recovered by the next check.
+    # GitHub regularly delivers these scheduled runs hours late (3-9h seen), so a run
+    # that arrives after the slot is not dropped: it renders and uploads immediately
+    # inside UPLOAD_SLOT_LATE_GRACE_MIN (12h catch-up window). A run that arrives up to
+    # 90 min early renders and holds until the slot. Anything further away exits in
+    # seconds, so the frequent check-ups stay cheap.
     - cron: "7,17,27,37,47,57 22 * * *"
     - cron: "7,17,27,37,47,57 23 * * *"
     - cron: "7,17,27,37,47,57 0 * * *"
@@ -92,9 +94,9 @@ jobs:
     env:
       # true for cron runs and for workflow_dispatch with slot_run=true.
       SLOT_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.slot_run == true || inputs.slot_run == 'true'))) && 'true' || 'false' }}
-    # Quick check-up model: no long slot-gate sleep. Runs render/upload only when the
-    # 8 PM New York slot is due now (checked by slot precheck / uploader slot gate).
-    timeout-minutes: 120
+    # Quick check-up model + late catch-up: render/upload when the 8 PM New York slot
+    # is due, or when GitHub delivered the run late (up to 12h) and the day is at risk.
+    timeout-minutes: 180
 
     steps:
       - name: 📥 Check out repository
@@ -133,15 +135,17 @@ jobs:
           pip install gdown>=5.1.0
 
       - name: 🗓️ Slot precheck (slot runs)
-        # Quick catalogue check-up (no long wait): proceeds only when the 8 PM New York
-        # slot is within the lead window / already open. Otherwise exits so the next
-        # cron check-up can re-evaluate. Writes tracker/next_upload_plan.json each time.
-        # Fails open: if the check itself errors, the uploader's own gates still decide.
+        # Quick catalogue check-up: proceeds when the 8 PM New York slot is due soon,
+        # or when a late GitHub delivery already missed it (catch-up within 12h).
+        # Otherwise exits so the next cron check-up can re-evaluate. Writes
+        # tracker/next_upload_plan.json each time. Fails open: if the check itself
+        # errors, the uploader's own gates still decide.
         id: slot_precheck
         if: ${{ env.SLOT_RUN == 'true' }}
         env:
           UPLOAD_SLOT_TOLERANCE_MIN: "20"
-          UPLOAD_SLOT_MAX_WAIT_MIN: "25"
+          UPLOAD_SLOT_MAX_WAIT_MIN: "90"
+          UPLOAD_SLOT_LATE_GRACE_MIN: "720"
         run: |
           python3 scripts/anime_youtube_uploader.py --slot-precheck || echo "proceed=true" >> "$GITHUB_OUTPUT"
 
@@ -216,7 +220,8 @@ jobs:
           ALLOW_CADENCE_OVERRIDE: ${{ env.SLOT_RUN != 'true' && inputs.allow_cadence_override || 'false' }}
           FRESH_RUN_DEPTH: ${{ inputs.fresh_run_depth || '0' }}
           UPLOAD_SLOT_TOLERANCE_MIN: "20"
-          UPLOAD_SLOT_MAX_WAIT_MIN: "25"
+          UPLOAD_SLOT_MAX_WAIT_MIN: "90"
+          UPLOAD_SLOT_LATE_GRACE_MIN: "720"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
