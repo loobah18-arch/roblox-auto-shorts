@@ -576,6 +576,15 @@
       "url": "https://youtube.com/shorts/KQFRtRUFbz4",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2026-12-09T07:06:44Z"
+    },
+    {
+      "episode_key": "demon-slayer-asakusa",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "vy91BBEnkk0",
+      "url": "https://youtu.be/vy91BBEnkk0",
+      "title": "Demon Slayer - Asakusa Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2026-12-09T07:48:10Z"
     }
   ],
   "last_updated": "2026-12-09T07:06:47Z",
@@ -592,9 +601,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "Np79lq4Uq_Y",
-    "total_views": 20,
-    "timestamp": "2026-12-09T07:06:30.085550+00:00",
-    "hourly_velocity": 0
+    "video_id": "KQFRtRUFbz4",
+    "total_views": 10,
+    "timestamp": "2026-12-09T07:47:55.238392+00:00",
+    "hourly_velocity": 14
   }
 }
