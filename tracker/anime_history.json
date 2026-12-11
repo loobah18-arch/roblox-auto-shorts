@@ -594,6 +594,15 @@
       "url": "https://youtube.com/shorts/9_jIkTB-120",
       "title": "Climax Strike | Story Recap Explanation Part 1 #shorts",
       "uploaded_at": "2026-12-10T10:31:46Z"
+    },
+    {
+      "episode_key": "demon-slayer-asakusa",
+      "part": 2,
+      "is_full_video": false,
+      "video_id": "VukGXjiNKmw",
+      "url": "https://youtube.com/shorts/VukGXjiNKmw",
+      "title": "Climax Strike | Story Recap Explanation Part 2 #shorts",
+      "uploaded_at": "2026-12-11T11:42:06Z"
     }
   ],
   "last_updated": "2026-12-09T07:06:47Z",
@@ -610,9 +619,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "vy91BBEnkk0",
-    "total_views": 14,
-    "timestamp": "2026-12-10T10:31:32.372563+00:00",
-    "hourly_velocity": 0
+    "video_id": "9_jIkTB-120",
+    "total_views": 290,
+    "timestamp": "2026-12-11T11:41:52.577596+00:00",
+    "hourly_velocity": 11
   }
 }
