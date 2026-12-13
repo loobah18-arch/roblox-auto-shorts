@@ -622,6 +622,15 @@
       "url": "https://youtube.com/shorts/cDK1xyLFY2o",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2026-12-13T09:46:31Z"
+    },
+    {
+      "episode_key": "demon-slayer-tsuzumi-mansion",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "50A_zuWdIwc",
+      "url": "https://youtu.be/50A_zuWdIwc",
+      "title": "Demon Slayer - Tsuzumi Mansion Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2026-12-13T10:12:41Z"
     }
   ],
   "last_updated": "2026-12-13T09:46:34Z",
@@ -639,9 +648,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "korFgnrT_HI",
-    "total_views": 539,
-    "timestamp": "2026-12-13T09:46:17.483761+00:00",
-    "hourly_velocity": 24
+    "video_id": "cDK1xyLFY2o",
+    "total_views": 51,
+    "timestamp": "2026-12-13T10:12:26.780650+00:00",
+    "hourly_velocity": 118
   }
 }
