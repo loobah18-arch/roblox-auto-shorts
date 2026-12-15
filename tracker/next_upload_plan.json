@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-12-15T16:42:41Z",
+  "updated_at_utc": "2026-12-15T19:29:06Z",
   "proceed": false,
-  "reason": "Next slot 2026-12-15 20:00 EST is 8.29h away (> 90 min lead): not due yet. Quick check only; next cron will recheck.",
+  "reason": "Next slot 2026-12-15 20:00 EST is 5.51h away (> 90 min lead): not due yet. Quick check only; next cron will recheck.",
   "next_slot_utc": "2026-12-16T01:00:00Z",
   "next_slot_local": "2026-12-15 20:00:00 EST",
-  "seconds_until_slot": 29838.6,
+  "seconds_until_slot": 19853.8,
   "catch_up": false,
   "last_upload_utc": "2026-12-14T10:06:36Z",
   "slot_timezone": "America/New_York",
