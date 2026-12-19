@@ -65,7 +65,8 @@
     "demon-slayer-s05e08",
     "demon-slayer-final-selection",
     "demon-slayer-first-mission",
-    "demon-slayer-asakusa"
+    "demon-slayer-asakusa",
+    "demon-slayer-tsuzumi-mansion"
   ],
   "uploaded_parts": [
     {
@@ -658,9 +659,18 @@
       "url": "https://youtube.com/shorts/Yi64pNmJDGI",
       "title": "Climax Strike | Story Recap Explanation Part 3 #shorts",
       "uploaded_at": "2026-12-18T01:36:14Z"
+    },
+    {
+      "episode_key": "demon-slayer-tsuzumi-mansion",
+      "part": 4,
+      "is_full_video": false,
+      "video_id": "NjoP4jFIaNg",
+      "url": "https://youtube.com/shorts/NjoP4jFIaNg",
+      "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
+      "uploaded_at": "2026-12-19T01:23:47Z"
     }
   ],
-  "last_updated": "2026-12-13T09:46:34Z",
+  "last_updated": "2026-12-19T01:23:50Z",
   "active_episode": null,
   "completed_arcs": [
     "demon-slayer-mount-natagumo",
@@ -671,13 +681,14 @@
     "demon-slayer-hashira-training",
     "demon-slayer-final-selection",
     "demon-slayer-first-mission",
-    "demon-slayer-asakusa"
+    "demon-slayer-asakusa",
+    "demon-slayer-tsuzumi-mansion"
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "os4zQB3hToA",
-    "total_views": 139,
-    "timestamp": "2026-12-18T01:36:00.518423+00:00",
-    "hourly_velocity": 3
+    "video_id": "Yi64pNmJDGI",
+    "total_views": 989,
+    "timestamp": "2026-12-19T01:23:33.265184+00:00",
+    "hourly_velocity": 41
   }
 }
