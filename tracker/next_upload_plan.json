@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-12-20T01:49:23Z",
+  "updated_at_utc": "2026-12-20T04:50:39Z",
   "proceed": true,
-  "reason": "Catch-up: slot 2026-12-19 20:00 EST passed 49.4 min ago (within 12h late grace). Proceeding now instead of losing the day.",
+  "reason": "Catch-up: slot 2026-12-19 20:00 EST passed 230.7 min ago (within 12h late grace). Proceeding now instead of losing the day.",
   "next_slot_utc": "2026-12-20T01:00:00Z",
   "next_slot_local": "2026-12-19 20:00:00 EST",
-  "seconds_until_slot": -2963.3,
+  "seconds_until_slot": -13839.1,
   "catch_up": true,
   "last_upload_utc": "2026-12-19T01:23:47Z",
   "slot_timezone": "America/New_York",
