@@ -78,6 +78,108 @@ def log(msg: str) -> None:
     print(f"[anime_video_engine] {msg}", flush=True)
 
 
+# ---------------------------------------------------------------------------
+# Round-face stickman in-scene overlay.
+# The stickman stands inside the anime footage next to the tracked character
+# (following their motion), waving/poking at them, instead of sitting in a
+# corner. One shared drawn loop (stickman_overlay.py) is stream-looped;
+# per-clip phase/position come from motion_tracker focal points.
+# Disable with STICKMAN_OVERLAY=0.
+# ---------------------------------------------------------------------------
+STICKMAN_LOOP_VERSION = "v1"
+
+
+def _stickman_pattern():
+    """Image2 pattern of the drawn stickman loop (cached under cache/), or None."""
+    if os.environ.get("STICKMAN_OVERLAY", "1") == "0":
+        return None
+    try:
+        from stickman_overlay import FPS, LOOP_SECONDS, generate_stickman_frames
+    except Exception as err:
+        log(f"Stickman overlay unavailable ({err}); rendering without him.")
+        return None
+    frames_dir = CACHE_DIR / f"stickman_loop_{STICKMAN_LOOP_VERSION}"
+    expected = FPS * LOOP_SECONDS
+    existing = len(list(frames_dir.glob("frame_*.png"))) if frames_dir.exists() else 0
+    if existing < expected:
+        try:
+            log("Drawing round-face stickman loop frames...")
+            generate_stickman_frames(frames_dir, seed=7)
+        except Exception as err:
+            log(f"Stickman frame generation failed ({err}); rendering without him.")
+            return None
+    return frames_dir / "frame_%04d.png"
+
+
+def _stickman_loop_seconds() -> float:
+    try:
+        from stickman_overlay import LOOP_SECONDS
+        return float(LOOP_SECONDS)
+    except Exception:
+        return 36.0
+
+
+def _stickman_anchors(clip_path, duration: float, start_time: float = 0.0):
+    """Resampled focal cx at fractions [0, 1/3, 2/3, 1] plus peak face ratio."""
+    try:
+        from motion_tracker import extract_motion_trajectory
+        info = extract_motion_trajectory(clip_path, duration=duration, samples_per_sec=2, start_time=start_time)
+        pts = [float(p[1]) for p in (info.get("trajectory") or [])]
+        face_ratio = float(info.get("peak_face_ratio") or 0.0)
+    except Exception:
+        pts, face_ratio = [], 0.0
+    if not pts:
+        pts = [0.5]
+    idx = [0, len(pts) // 3, (2 * len(pts)) // 3, len(pts) - 1]
+    return [pts[i] for i in idx], face_ratio
+
+
+def _stickman_height(face_ratio: float) -> int:
+    """Stickman height (px on a 1080-tall frame) scaled to shot framing."""
+    return int(max(240, min(520, round(340 * (0.65 + face_ratio * 7.0)))))
+
+
+def _stickman_side(mid_center_px: float, out_w: float, parity: int) -> int:
+    if mid_center_px > out_w * 0.62:
+        return -1
+    if mid_center_px < out_w * 0.38:
+        return 1
+    return 1 if parity % 2 == 0 else -1
+
+
+def _stickman_x_expr(anchors, center_to_x, stick_w: int, out_w: int, side: int, dur: float) -> str:
+    hi = max(4.0, out_w - stick_w - 4)
+    xs = [max(4.0, min(hi, center_to_x(cx) - stick_w / 2 + side * stick_w * 0.62)) for cx in anchors]
+    ts = [0.0, dur / 3, 2 * dur / 3, float(dur)]
+    expr = f"{xs[-1]:.1f}"
+    for i in range(2, -1, -1):
+        span = max(0.001, ts[i + 1] - ts[i])
+        seg = f"({xs[i]:.1f}+({xs[i + 1] - xs[i]:.1f})*max(0\\,min(1\\,(t-{ts[i]:.3f})/{span:.3f})))"
+        expr = f"if(lt(t\\,{ts[i + 1]:.3f})\\,{seg}\\,{expr})"
+    return expr
+
+
+def _with_stickman(cmd, filtergraph, pattern, *, height_px, x_expr, y_expr, trim_start=0.0, flip=False):
+    """Append the looping stickman as a new input to cmd and overlay it onto
+    the [v] output of filtergraph. Returns (cmd, filtergraph) unchanged when
+    no pattern is available."""
+    if not pattern or "[v]" not in filtergraph:
+        return cmd, filtergraph
+    try:
+        from stickman_overlay import FPS
+    except Exception:
+        return cmd, filtergraph
+    idx = cmd.count("-i")
+    cmd.extend(["-stream_loop", "-1", "-framerate", str(FPS), "-i", str(pattern)])
+    w = max(2, int(round(height_px * 480 / 560 / 2)) * 2)
+    base = filtergraph.rsplit("[v]", 1)[0] + "[vbase]"
+    trim = f"trim=start={trim_start:.3f},setpts=PTS-STARTPTS," if trim_start > 0 else ""
+    flip_f = "hflip," if flip else ""
+    fg = (f"{base};[{idx}:v]{trim}scale={w}:{height_px}:flags=lanczos,{flip_f}format=rgba[stick];"
+          f"[vbase][stick]overlay=x='{x_expr}':y='{y_expr}':eof_action=pass[v]")
+    return cmd, fg
+
+
 def download_gdrive_episode(file_id: str, dest_path: str | Path, dry_run: bool = False) -> bool:
     """Download single episode video from Google Drive."""
     dest = Path(dest_path)
@@ -588,6 +690,22 @@ def assemble_short_part(
         else:
             audio_filter = "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
 
+        # Stickman in-scene beside the centred tracked character
+        stick_pattern = _stickman_pattern()
+        if stick_pattern:
+            out_w = 1920 if is_landscape else 1080
+            out_h = 1080 if is_landscape else 1920
+            height_px = 360 if is_landscape else 430
+            stick_w = max(2, int(round(height_px * 480 / 560 / 2)) * 2)
+            side = 1 if sum(output_video.stem.encode()) % 2 == 0 else -1
+            x_val = max(4.0, min(out_w - stick_w - 4, out_w / 2 - stick_w / 2 + side * stick_w * 0.62))
+            cmd, filtergraph = _with_stickman(
+                cmd, filtergraph, stick_pattern,
+                height_px=height_px, x_expr=f"{x_val:.1f}",
+                y_expr=str(out_h - height_px - (18 if is_landscape else 110)),
+                flip=(side > 0),
+            )
+
         cmd.extend([
             "-filter_complex", f"{filtergraph};{audio_filter}",
             "-map", "[v]",
@@ -709,26 +827,49 @@ def stitch_full_episode_video(
 
 
 def _render_video_slice(task: tuple) -> tuple[int, bool, str]:
-    """Render single slice with FFmpeg in a worker thread."""
-    idx, s_start, s_dur, raw_video_str, seg_file_str, alt_zoom = task
+    """Render single slice with FFmpeg in a worker thread.
+
+    Task tail (optional): (cum_start, stickman_pattern) — when present the
+    round-face stickman is composited into the scene beside the tracked
+    character for this slice."""
+    idx, s_start, s_dur, raw_video_str, seg_file_str, alt_zoom = task[:6]
+    cum_start = float(task[6]) if len(task) > 6 else 0.0
+    stick_pattern = task[7] if len(task) > 7 else None
     if alt_zoom:
         vf_slice = "fps=30,scale=2050:1153:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1"
     else:
         vf_slice = "fps=30,scale=2150:1210:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1"
 
+    # NOTE: duration is an output -t at the end; an input-side -t here would
+    # bind to the stickman input appended later and starve its loop.
     cmd_slice = [
         "ffmpeg", "-y",
         "-ss", f"{s_start:.2f}",
         "-i", raw_video_str,
-        "-t", f"{s_dur:.2f}",
-        "-vf", vf_slice,
+    ]
+    filtergraph = f"[0:v]{vf_slice}[v]"
+    if stick_pattern:
+        anchors, face_ratio = _stickman_anchors(raw_video_str, s_dur, s_start)
+        height_px = _stickman_height(face_ratio)
+        stick_w = max(2, int(round(height_px * 480 / 560 / 2)) * 2)
+        side = _stickman_side(anchors[1] * 1920, 1920, idx)
+        x_expr = _stickman_x_expr(anchors, lambda cx: cx * 1920, stick_w, 1920, side, s_dur)
+        cmd_slice, filtergraph = _with_stickman(
+            cmd_slice, filtergraph, stick_pattern,
+            height_px=height_px, x_expr=x_expr, y_expr=str(1080 - height_px - 16),
+            trim_start=cum_start % _stickman_loop_seconds(), flip=(side > 0),
+        )
+    cmd_slice.extend([
+        "-filter_complex", filtergraph,
+        "-map", "[v]",
         "-c:v", "libx264",
         "-preset", "ultrafast",
         "-crf", "22",
         "-avoid_negative_ts", "make_zero",
         "-an",
+        "-t", f"{s_dur:.2f}",
         seg_file_str,
-    ]
+    ])
     res_slice = subprocess.run(cmd_slice, capture_output=True, text=True)
     p = Path(seg_file_str)
     ok = (res_slice.returncode == 0 and p.exists() and p.stat().st_size > 5000)
@@ -771,6 +912,8 @@ def assemble_master_full_video(
 
     try:
         slice_idx = 0
+        cum_start = 0.0
+        stick_pattern = _stickman_pattern()
         for chap in chapter_segments:
             chap_dur = chap.get("duration", 60.0)
             w_start, w_end = chap.get("time_range", [120, 500])
@@ -839,7 +982,8 @@ def assemble_master_full_video(
                     continue
                 seg_file = temp_dir / f"slice_{slice_idx:03d}.mp4"
                 alt_zoom = (slice_idx % 2 == 1)
-                slice_tasks.append((slice_idx, s_start, s_dur, str(raw_video), str(seg_file), alt_zoom))
+                slice_tasks.append((slice_idx, s_start, s_dur, str(raw_video), str(seg_file), alt_zoom, cum_start, stick_pattern))
+                cum_start += s_dur
                 slice_idx += 1
 
         if not slice_tasks:
@@ -994,6 +1138,8 @@ def assemble_arc_master_video(
 
     try:
         slice_idx = 0
+        cum_start = 0.0
+        stick_pattern = _stickman_pattern()
         for chap in chapter_segments:
             ep_key = chap.get("episode_key", "")
             raw_video = Path(raw_episode_map.get(ep_key, ""))
@@ -1056,7 +1202,8 @@ def assemble_arc_master_video(
                     continue
                 seg_file = temp_dir / f"slice_{slice_idx:04d}.mp4"
                 alt_zoom = (slice_idx % 2 == 1)
-                slice_tasks.append((slice_idx, s_start, s_dur, str(raw_video), str(seg_file), alt_zoom))
+                slice_tasks.append((slice_idx, s_start, s_dur, str(raw_video), str(seg_file), alt_zoom, cum_start, stick_pattern))
+                cum_start += s_dur
                 slice_idx += 1
 
         if not slice_tasks:
@@ -1251,6 +1398,30 @@ Dialogue: 1,0:00:00.00,9:59:59.00,CardHeader,,0,0,0,,{{\\an8\\bord3\\shad1\\c&H0
             "-ss", f"{start_time:.3f}",
             "-to", f"{end_time:.3f}",
             "-i", str(master_video),
+        ]
+        # Stickman stands in-scene next to the character inside the Short's
+        # anime window (the master-frame centre crop), following their motion.
+        if master_video.exists():
+            stick_pattern = _stickman_pattern()
+            if stick_pattern:
+                anchors, face_ratio = _stickman_anchors(master_video, clip_duration, start_time)
+                if square_1to1:
+                    center_to_x = lambda cx: cx * 1920 - 420
+                    height_px = _stickman_height(face_ratio)
+                    base_y, win_h = 420, 1080
+                else:
+                    center_to_x = lambda cx: cx * 1080
+                    height_px = max(2, int(round(_stickman_height(face_ratio) * 1080 / 1920 / 2)) * 2)
+                    base_y, win_h = (1920 - 608) // 2, 608
+                stick_w = max(2, int(round(height_px * 480 / 560 / 2)) * 2)
+                side = _stickman_side(center_to_x(anchors[1]), 1080, int(start_time))
+                x_expr = _stickman_x_expr(anchors, center_to_x, stick_w, 1080, side, clip_duration)
+                cmd, filtergraph = _with_stickman(
+                    cmd, filtergraph, stick_pattern,
+                    height_px=height_px, x_expr=x_expr, y_expr=str(base_y + win_h - height_px - 20),
+                    trim_start=start_time % _stickman_loop_seconds(), flip=(side > 0),
+                )
+        cmd.extend([
             "-filter_complex", filtergraph,
             "-map", "[v]",
             "-map", "0:a?",
@@ -1261,7 +1432,7 @@ Dialogue: 1,0:00:00.00,9:59:59.00,CardHeader,,0,0,0,,{{\\an8\\bord3\\shad1\\c&H0
             "-b:a", "192k",
             "-movflags", "+faststart",
             str(output_short)
-        ]
+        ])
 
         log(f"Deriving Short excerpt ({start_time:.1f}s - {end_time:.1f}s) -> {output_short.name}...")
         res = subprocess.run(cmd, capture_output=True, text=True)
