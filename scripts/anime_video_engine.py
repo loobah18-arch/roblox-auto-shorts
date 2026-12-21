@@ -135,8 +135,10 @@ def _stickman_anchors(clip_path, duration: float, start_time: float = 0.0):
 
 
 def _stickman_height(face_ratio: float) -> int:
-    """Stickman height (px on a 1080-tall frame) scaled to shot framing."""
-    return int(max(240, min(520, round(340 * (0.65 + face_ratio * 7.0)))))
+    """Stickman height (px on a 1080-tall frame) scaled to shot framing.
+    Sized big enough to read inside the 1:1 Short window too (the centre
+    crop of the master carries him over at the same pixel height)."""
+    return int(max(340, min(640, round(460 * (0.65 + face_ratio * 7.0)))))
 
 
 def _stickman_side(mid_center_px: float, out_w: float, parity: int) -> int:
@@ -856,7 +858,7 @@ def _render_video_slice(task: tuple) -> tuple[int, bool, str]:
         x_expr = _stickman_x_expr(anchors, lambda cx: cx * 1920, stick_w, 1920, side, s_dur)
         cmd_slice, filtergraph = _with_stickman(
             cmd_slice, filtergraph, stick_pattern,
-            height_px=height_px, x_expr=x_expr, y_expr=str(1080 - height_px - 16),
+            height_px=height_px, x_expr=x_expr, y_expr=str(1080 - height_px - 90),
             trim_start=cum_start % _stickman_loop_seconds(), flip=(side > 0),
         )
     cmd_slice.extend([
@@ -1399,28 +1401,9 @@ Dialogue: 1,0:00:00.00,9:59:59.00,CardHeader,,0,0,0,,{{\\an8\\bord3\\shad1\\c&H0
             "-to", f"{end_time:.3f}",
             "-i", str(master_video),
         ]
-        # Stickman stands in-scene next to the character inside the Short's
-        # anime window (the master-frame centre crop), following their motion.
-        if master_video.exists():
-            stick_pattern = _stickman_pattern()
-            if stick_pattern:
-                anchors, face_ratio = _stickman_anchors(master_video, clip_duration, start_time)
-                if square_1to1:
-                    center_to_x = lambda cx: cx * 1920 - 420
-                    height_px = _stickman_height(face_ratio)
-                    base_y, win_h = 420, 1080
-                else:
-                    center_to_x = lambda cx: cx * 1080
-                    height_px = max(2, int(round(_stickman_height(face_ratio) * 1080 / 1920 / 2)) * 2)
-                    base_y, win_h = (1920 - 608) // 2, 608
-                stick_w = max(2, int(round(height_px * 480 / 560 / 2)) * 2)
-                side = _stickman_side(center_to_x(anchors[1]), 1080, int(start_time))
-                x_expr = _stickman_x_expr(anchors, center_to_x, stick_w, 1080, side, clip_duration)
-                cmd, filtergraph = _with_stickman(
-                    cmd, filtergraph, stick_pattern,
-                    height_px=height_px, x_expr=x_expr, y_expr=str(base_y + win_h - height_px - 20),
-                    trim_start=start_time % _stickman_loop_seconds(), flip=(side > 0),
-                )
+        # No stickman overlay here: he is already composited into the master
+        # slices beside the tracked character, and the centre-crop window
+        # carries him into the Short. Adding a second one here duplicated him.
         cmd.extend([
             "-filter_complex", filtergraph,
             "-map", "[v]",

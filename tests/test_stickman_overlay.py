@@ -48,6 +48,33 @@ class TestStickmanOverlay(unittest.TestCase):
         self.assertIn("[vbase][stick]overlay=x='100.0':y='700'", fg2)
         self.assertTrue(fg2.endswith("[v]"))
 
+    def test_derive_short_does_not_add_second_stickman(self):
+        """Shorts inherit the stickman baked into master slices; the derive
+        step must not composite a second copy."""
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from anime_video_engine import derive_short_from_master
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            master = td_path / "fake_master.mp4"
+            master.write_bytes(b"fake")
+            with patch("subprocess.run") as mock_run:
+                mock_run.return_value.returncode = 0
+                derive_short_from_master(
+                    master_video_path=master,
+                    output_short_path=td_path / "fake_short.mp4",
+                    start_time=0.0,
+                    end_time=8.0,
+                    dry_run=False,
+                    square_1to1=True,
+                )
+                cmd = mock_run.call_args[0][0]
+                fg = cmd[cmd.index("-filter_complex") + 1]
+                self.assertNotIn("[stick]", fg)
+                self.assertEqual(fg.count("overlay="), 1)
+
     def test_stickman_x_expr_clamped(self):
         from anime_video_engine import _stickman_x_expr
 
