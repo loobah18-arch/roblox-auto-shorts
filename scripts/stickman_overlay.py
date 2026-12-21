@@ -21,27 +21,57 @@ FPS = 12
 LOOP_SECONDS = 36
 SEGMENT_SECONDS = 3.0
 
-OUTLINE = (22, 12, 14, 255)
-HEAD_FILL = (252, 249, 244, 255)
-HAT_FILL = (245, 164, 0, 255)
-HAT_DARK = (224, 149, 0, 255)
-COAT_FILL = (242, 174, 6, 255)
-COAT_DARK = (226, 155, 4, 255)
+OUTLINE = (22, 12, 14, 255)  # kit line colour #160C0E
+HEAD_FILL = (252, 249, 244, 255)  # kit head #FCF9F4
+HAT_FILL = (240, 184, 42, 255)  # sailor sou'wester #F0B82A (chars.ts)
+HAT_DARK = (205, 145, 20, 255)
+COAT_FILL = (233, 181, 44, 255)  # sailor oilskin coat #E9B52C
+COAT_DARK = (205, 155, 32, 255)
+TROUSERS_FILL = (46, 52, 64, 255)  # sailor trousers #2E3440
+MUSTACHE_FILL = (106, 65, 40, 255)  # sailor beard #6A4128
 MOUTH_FILL = (122, 59, 18, 255)
 TONGUE_FILL = (240, 120, 140, 255)
 BLUSH_FILL = (250, 150, 150, 110)
 SWEAT_FILL = (110, 190, 250, 255)
+TEETH_FILL = (245, 242, 235, 255)
 
-# expression name -> (eyes, mouth, brow)  brow: -1 raised .. +1 angry/down
+# Kit-locked expressions: name -> (eyes, mouth, brow, headRot_deg, look, headDY)
+# Values from the Master Animated Shorts face kit + cast MOODs (brow: -1 raised
+# .. +1 angry/down; look: -1 left .. +1 right gaze shift).
 EXPRESSIONS = {
-    "grin": ("arc", "grin", -0.3),
-    "laugh": ("shut", "laugh", -0.2),
-    "shock": ("ring", "o", -0.8),
-    "wink": ("wink", "smirk", -0.1),
-    "dizzy": ("x", "squiggle", 0.4),
-    "smug": ("half", "smirk", 0.35),
-    "dot": ("dot", "line", 0.0),
-    "tongue": ("dot", "tongue", -0.4),
+    # original silly set, now on kit values
+    "grin": ("arc", "grin", -0.3, -8, 0.0, -3),
+    "laugh": ("shut", "laugh", -0.3, -13, 0.0, -5),
+    "shock": ("ring", "o", -0.7, -17, -0.6, -6),
+    "wink": ("wink", "smirk", 0.1, -9, 0.0, -9),
+    "dizzy": ("x", "squiggle", 0.4, 0, 0.0, 0),
+    "smug": ("half", "smirk", 0.25, -9, 0.45, -2),
+    "dot": ("dot", "line", 0.05, 7, 0.0, 2),
+    "tongue": ("dot", "tongue", -0.4, -6, 0.3, -2),
+    # face-kit expressions
+    "proud": ("half", "grin", -0.25, 13, 0.25, -4),
+    "devious": ("half", "teeth", 0.55, -7, 0.1, 5),
+    "greedy": ("dot", "grin", 0.35, -14, -0.7, 7),
+    "gloating": ("arc", "laugh", -0.2, -16, 0.0, -6),
+    "worried": ("dot", "line", -0.45, 8, -0.85, 4),
+    "alarm": ("ring", "o", -0.4, -6, -0.8, -4),
+    "gulp": ("dot", "squiggle", -0.55, 7, -0.8, 6),
+    "rage": ("half", "teeth", 0.65, -13, 0.0, 3),
+    "brave": ("half", "line", 0.4, -11, 0.3, -5),
+    "inlove": ("arc", "grin", 0.0, 15, 0.6, -3),
+    "defeated": ("half", "line", -0.55, 15, -0.5, 8),
+    "tender": ("arc", "smirk", -0.15, 11, -0.5, 3),
+    "beaming": ("dot", "grin", -0.35, -8, 0.35, -3),
+    "bellylaugh": ("shut", "laugh", -0.3, -13, 0.0, -5),
+    "suspicion": ("dot", "line", 0.15, -2, 0.85, 4),
+    "scowl": ("half", "squiggle", 0.6, 9, 0.3, 5),
+    "outrage": ("ring", "o", -0.6, -15, 0.6, -6),
+    "sparkle": ("sparkle", "grin", -0.2, 9, 0.6, -6),
+    # cast MOODs
+    "deadpan": ("half", "line", 0.05, 7, 0.0, 2),
+    "intent": ("half", "line", 0.5, 3, 0.6, 3),
+    "puzzled": ("dot", "squiggle", -0.45, 11, 0.0, 4),
+    "bored": ("shut", "line", -0.1, 9, 0.0, 3),
 }
 ACTIONS = ["bounce", "wave", "spin", "fall", "laugh", "dance", "shock", "dab", "peekaboo", "moonwalk"]
 
@@ -67,14 +97,16 @@ def _pose(action: str, lt: float) -> dict:
         p["bob"] = -abs(math.sin(lt * math.pi * 3)) * 16
         p["expr"] = "dizzy" if u > 0.8 else "grin"
     elif action == "fall":
+        # kit acting rule: slow wind-up, fast hit, hold (smoothstep easing)
+        def _ease(x):
+            x = max(0.0, min(1.0, x))
+            return x * x * (3 - 2 * x)
         if u < 0.25:
-            k = u / 0.25
-            p["lean"] = 82 * k
+            p["lean"] = 82 * _ease(u / 0.25)
         elif u < 0.8:
             p["lean"] = 82
         else:
-            k = (u - 0.8) / 0.2
-            p["lean"] = 82 * (1 - k)
+            p["lean"] = 82 * (1 - _ease((u - 0.8) / 0.2))
         if p["lean"] > 40:
             p["fall_shift"] = 235
         p["armL"], p["armR"] = 150, 165
@@ -82,7 +114,7 @@ def _pose(action: str, lt: float) -> dict:
         p["sweat"] = p["lean"] > 40
     elif action == "laugh":
         p["bob"] = -abs(math.sin(lt * 18)) * 5
-        p["head_tilt"], p["head_dy"] = -13, -8
+        p["head_tilt"], p["head_dy"] = 0, -8  # tilt comes from the kit expression
         p["armL"] = p["armR"] = 55
         p["bendL"] = p["bendR"] = 85
         p["expr"] = "laugh"
@@ -173,8 +205,13 @@ def _arm(d: _Draw, shoulder, angle_deg, bend_deg, side):
 
 
 def _face(d: _Draw, expr_tup, tilt=0.0, shades=False, head_dy=0.0):
-    eyes, mouth, brow = expr_tup
-    cx, cy = 240, 188 + head_dy
+    eyes, mouth, brow = expr_tup[0], expr_tup[1], expr_tup[2]
+    expr_rot = expr_tup[3] if len(expr_tup) > 3 else 0.0
+    look = expr_tup[4] if len(expr_tup) > 4 else 0.0
+    expr_dy = expr_tup[5] if len(expr_tup) > 5 else 0.0
+    tilt = tilt + expr_rot
+    look_dx = look * 16
+    cx, cy = 240, 188 + head_dy + expr_dy
     eye_y = cy + 4
 
     def rp(x, y):
@@ -210,6 +247,10 @@ def _face(d: _Draw, expr_tup, tilt=0.0, shades=False, head_dy=0.0):
         elif kind == "wink":
             a1, a2 = rp(ex - 18, eye_y), rp(ex + 18, eye_y)
             d.line([a1, a2], width=7)
+        elif kind == "sparkle":
+            star = [(ex, eye_y - 20), (ex + 6, eye_y - 6), (ex + 20, eye_y), (ex + 6, eye_y + 6),
+                    (ex, eye_y + 20), (ex - 6, eye_y + 6), (ex - 20, eye_y), (ex - 6, eye_y - 6)]
+            d.poly([rp(x, y) for x, y in star], fill=OUTLINE, outline=None)
 
     if shades:
         d.rrect([cx - 88, eye_y - 24, cx + 88, eye_y + 22], 12, fill=(15, 15, 18, 255), outline=None)
@@ -218,16 +259,26 @@ def _face(d: _Draw, expr_tup, tilt=0.0, shades=False, head_dy=0.0):
     else:
         left_kind = "wink" if eyes == "wink" else eyes
         right_kind = "arc" if eyes == "wink" else eyes
-        eye(cx - 45, left_kind)
-        eye(cx + 45, right_kind)
+        eye(cx - 45 + look_dx, left_kind)
+        eye(cx + 45 + look_dx, right_kind)
 
     # blush for happy faces
     if mouth in ("grin", "laugh", "tongue"):
         for sx in (-72, 72):
             d.ellipse([cx + sx - 16, cy + 34, cx + sx + 16, cy + 52], fill=BLUSH_FILL, outline=None)
 
+    # sailor's big brown mustache (kit chars.ts: beard #6A4128, style 'stache')
     my = cy + 52
-    if mouth == "grin":
+    for sgn in (-1, 1):
+        pts = [rp(cx + sgn * 40, my - 18), rp(cx + sgn * 6, my - 26),
+               rp(cx, my - 12), rp(cx + sgn * 30, my - 8)]
+        d.poly(pts, fill=MUSTACHE_FILL, outline=OUTLINE, width=3)
+    if mouth == "teeth":
+        d.rrect([cx - 34, my - 14, cx + 34, my + 16], 8, fill=TEETH_FILL, width=5)
+        for tx in (-18, -6, 6, 18):
+            a, b = rp(cx + tx, my - 12), rp(cx + tx, my + 14)
+            d.line([a, b], width=4)
+    elif mouth == "grin":
         d.d.pieslice([(cx - 40) * SS, (my - 22) * SS, (cx + 40) * SS, (my + 26) * SS], 0, 180, fill=MOUTH_FILL)
         d.d.arc([(cx - 40) * SS, (my - 22) * SS, (cx + 40) * SS, (my + 26) * SS], 0, 180, fill=OUTLINE, width=6 * SS)
         d.ellipse([cx - 20, my + 8, cx + 20, my + 24], fill=TONGUE_FILL, outline=None)
@@ -270,16 +321,19 @@ def _draw_character(pose: dict, expr_name: str) -> Image.Image:
         footL, footR = (198, 532 + bob), (282, 532 + bob)
     kneeL = ((hipL[0] + footL[0]) / 2 + 6, (hipL[1] + footL[1]) / 2)
     kneeR = ((hipR[0] + footR[0]) / 2 - 6, (hipR[1] + footR[1]) / 2)
-    d.line([hipL, kneeL, footL], width=8)
-    d.line([hipR, kneeR, footR], width=8)
+    # navy wool trousers (kit #2E3440) with a dark centre seam
+    for hip, knee, foot in ((hipL, kneeL, footL), (hipR, kneeR, footR)):
+        d.line([hip, knee, foot], fill=TROUSERS_FILL, width=13)
+        d.line([hip, knee, foot], fill=OUTLINE, width=4)
     for fx, fy in (footL, footR):
         d.ellipse([fx - 20, fy - 9, fx + 20, fy + 10], fill=OUTLINE, outline=None)
 
     # viewer-left arm behind coat
     _arm(d, (cx - 62, 318 + bob * 0.5), pose["armL"], pose["bendL"], side=-1)
 
-    # coat
-    d.rrect([cx - 66, 292 + bob * 0.5, cx + 66, 438 + bob * 0.3], 18, fill=COAT_FILL, width=7)
+    # coat: barrel body (wide at hips, kit bodyShape 'barrel')
+    _coat_y0, _coat_y1 = 292 + bob * 0.5, 438 + bob * 0.3
+    d.poly([(cx - 64, _coat_y0), (cx + 64, _coat_y0), (cx + 76, _coat_y1), (cx - 76, _coat_y1)], fill=COAT_FILL)
     d.rrect([cx - 13, 322 + bob * 0.5, cx + 13, 412 + bob * 0.4], 8, fill=COAT_DARK, width=5)
     for by in (348, 388):
         d.ellipse([cx - 7, by + bob * 0.5 - 7, cx + 7, by + bob * 0.5 + 7], fill=OUTLINE, outline=None)
@@ -291,7 +345,8 @@ def _draw_character(pose: dict, expr_name: str) -> Image.Image:
     # head
     hy = bob * 0.6 + pose["head_dy"]
     tilt = pose["head_tilt"]
-    d.ellipse([cx - 108, 78 + hy, cx + 108, 298 + hy], fill=HEAD_FILL, width=8)
+    # squircle head (kit HEADS.squircle rx 1.0 ry 0.94)
+    d.ellipse([cx - 110, 84 + hy, cx + 110, 292 + hy], fill=HEAD_FILL, width=8)
 
     # sou'wester hat: dome, droopy side flaps, brim, chin straps
     d.d.pieslice([(cx - 98) * SS, (20 + hy) * SS, (cx + 98) * SS, (210 + hy) * SS],
