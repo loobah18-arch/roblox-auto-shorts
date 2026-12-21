@@ -1,9 +1,9 @@
 {
   "folder_id": "1e5_IF3GRHNr315hP5zK_qlyfsKXm3Ox4",
-  "total_episodes": 120,
+  "total_episodes": 123,
   "series_breakdown": {
     "demon-slayer": 63,
-    "jujutsu-kaisen": 56,
+    "jujutsu-kaisen": 59,
     "the-avengers": 1
   },
   "episodes": [
@@ -705,616 +705,649 @@
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 1,
-      "filename": "Jujutsu Kaisen - S01E01 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E01.mp4",
       "display_name": "Jujutsu Kaisen S01E01",
       "episode_key": "jujutsu-kaisen-s01e01",
-      "gdrive_file_id": "1knTx0_VMYNVZmmwRGZxPg4ark1rpPfei",
-      "path": "Jujutsu Kaisen - S01E01 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv"
+      "gdrive_file_id": "17UPlzPlmgyM7rahc1DVUclvgBLHAqFKo",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E01.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 2,
-      "filename": "Jujutsu Kaisen - S01E02 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E02.mp4",
       "display_name": "Jujutsu Kaisen S01E02",
       "episode_key": "jujutsu-kaisen-s01e02",
-      "gdrive_file_id": "1xIcFIYUh3FE-kqRIxmQlRSS8uFt3mFCj",
-      "path": "Jujutsu Kaisen - S01E02 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv"
+      "gdrive_file_id": "1e_QFv_TuJmtFE9PCMGvoCF_Fa8IaA6Yd",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E02.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 3,
-      "filename": "Jujutsu Kaisen - S01E03 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E03.mp4",
       "display_name": "Jujutsu Kaisen S01E03",
       "episode_key": "jujutsu-kaisen-s01e03",
-      "gdrive_file_id": "1V3-ovndibQhggTWCmxH3cA1vhSOpJNbu",
-      "path": "Jujutsu Kaisen - S01E03 1080p 10bit [HIN-ENG] x265 ESub - PikaHD.com.mkv"
+      "gdrive_file_id": "1J9r_iV0bYDSt98a8plja9FcP-pA0FnS7",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E03.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 4,
-      "filename": "Jujutsu Kaisen - S01E04-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E04.mp4",
       "display_name": "Jujutsu Kaisen S01E04",
       "episode_key": "jujutsu-kaisen-s01e04",
-      "gdrive_file_id": "1PCMXzzIiSUwaB5Qs-gNcoLAEl-BuAeEL",
-      "path": "Jujutsu Kaisen - S01E04-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv"
+      "gdrive_file_id": "1O9T6au5Xv5R1BC35Lhj8QPudW5k29Gxd",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E04.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 5,
-      "filename": "Jujutsu Kaisen - S01E05-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E05.mp4",
       "display_name": "Jujutsu Kaisen S01E05",
       "episode_key": "jujutsu-kaisen-s01e05",
-      "gdrive_file_id": "12zefq68BvZDtPPokGaqObQYsAKm_iZkD",
-      "path": "Jujutsu Kaisen - S01E05-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv"
+      "gdrive_file_id": "1UFNWMmyIiZKO3dc0k75fXqcPNxTf7but",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E05.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 6,
-      "filename": "Jujutsu Kaisen - S01E06-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E06.mp4",
       "display_name": "Jujutsu Kaisen S01E06",
       "episode_key": "jujutsu-kaisen-s01e06",
-      "gdrive_file_id": "1zqna9LgCO14OwRcGtLteA3NlfubONGSB",
-      "path": "Jujutsu Kaisen - S01E06-720p (BDRip) [HINDI-ENGLISH] PIKAHD.COOM.mkv"
+      "gdrive_file_id": "16bjjHUEzl3k7s90lKfuJ5eFTtiU3sQv6",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E06.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 7,
-      "filename": "Jujutsu Kaisen - S01E07 - Assault-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E07.mp4",
       "display_name": "Jujutsu Kaisen S01E07",
       "episode_key": "jujutsu-kaisen-s01e07",
-      "gdrive_file_id": "1GHtVbfsR0G8eJM7HkP8ClfKWxVyCulRg",
-      "path": "Jujutsu Kaisen - S01E07 - Assault-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv"
+      "gdrive_file_id": "1L-35_X4kNIHvDXshDQGh3oc0vVidvIja",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E07.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 8,
-      "filename": "Jujutsu Kaisen S01E08-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E08.mp4",
       "display_name": "Jujutsu Kaisen S01E08",
       "episode_key": "jujutsu-kaisen-s01e08",
-      "gdrive_file_id": "1QFZEBsYs0H4RcCZT0Ig1jaA_zIoJGs9S",
-      "path": "Jujutsu Kaisen S01E08-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv"
+      "gdrive_file_id": "1bVJcbsVKVt57gcYtg1VXtQITbqr3r2z1",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E08.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 9,
-      "filename": "Jujutsu Kaisen S01E09-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E09.mp4",
       "display_name": "Jujutsu Kaisen S01E09",
       "episode_key": "jujutsu-kaisen-s01e09",
-      "gdrive_file_id": "1_VKrWOrIMULnkGwPn0VNad0bEaNyUVaq",
-      "path": "Jujutsu Kaisen S01E09-1080p-[HINDI-ENGLISH] PIKAHD.COM.mkv"
+      "gdrive_file_id": "19kMs6EpCCv8pAT-fXxbHRmxQo03dGJ4c",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E09.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 10,
-      "filename": "JUJUTSU KAISEN S01E10-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E10.mp4",
       "display_name": "Jujutsu Kaisen S01E10",
       "episode_key": "jujutsu-kaisen-s01e10",
-      "gdrive_file_id": "1TeKCJjvk8G5Zx37jQ_kguIIiBo82PXSb",
-      "path": "JUJUTSU KAISEN S01E10-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1FAbXd_o-9JPb0XepoSb4zQgc9WmEzpwS",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E10.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 11,
-      "filename": "JUJUTSU KAISEN S01E11-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E11.mp4",
       "display_name": "Jujutsu Kaisen S01E11",
       "episode_key": "jujutsu-kaisen-s01e11",
-      "gdrive_file_id": "1PaxxCjlmCiPTh-PCfmhQWd42ZmbC_oHb",
-      "path": "JUJUTSU KAISEN S01E11-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1ImR_xHOAJd_hCvoh1yDQJUGFngOzQefp",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E11.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 12,
-      "filename": "JUJUTSU KAISEN S01E12-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E12.mp4",
       "display_name": "Jujutsu Kaisen S01E12",
       "episode_key": "jujutsu-kaisen-s01e12",
-      "gdrive_file_id": "1IGPu8nm0e51FSjXc8_mSRQ4Hz9xr_hlU",
-      "path": "JUJUTSU KAISEN S01E12-1080p-[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1SboH7OtV83_JeB4--qEXanZ5Dmehjtlo",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E12.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 13,
-      "filename": "Jujutsu Kaisen S01E13-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E13.mp4",
       "display_name": "Jujutsu Kaisen S01E13",
       "episode_key": "jujutsu-kaisen-s01e13",
-      "gdrive_file_id": "1KOJt23ha0mUX1mua3onC0vu4JkO8qYPa",
-      "path": "Jujutsu Kaisen S01E13-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1tRDExsKyBbPFcJohOk4jFOzu_m9gyxjt",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E13.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 14,
-      "filename": "Jujutsu Kaisen S01E14-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E14.mp4",
       "display_name": "Jujutsu Kaisen S01E14",
       "episode_key": "jujutsu-kaisen-s01e14",
-      "gdrive_file_id": "1G7UlD86nRqJ_Ms2i-AKKHFf1HC895kE1",
-      "path": "Jujutsu Kaisen S01E14-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1L6CQdqDFvgMIo2ayJmBGssowX3hoaNO8",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E14.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 15,
-      "filename": "Jujutsu Kaisen S01E15-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E15.mp4",
       "display_name": "Jujutsu Kaisen S01E15",
       "episode_key": "jujutsu-kaisen-s01e15",
-      "gdrive_file_id": "1raMDjkv-7o1tjaeNEVCU6HdThC306pG0",
-      "path": "Jujutsu Kaisen S01E15-1080p[HINDI-ENGLISH]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1zoiL_XHITETTUgNAXiPJnvOea5PS_8Lp",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E15.mp4"
+    },
+    {
+      "series": "Jujutsu Kaisen",
+      "series_id": "jujutsu-kaisen",
+      "season": 1,
+      "episode": 16,
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E16.mp4",
+      "display_name": "Jujutsu Kaisen S01E16",
+      "episode_key": "jujutsu-kaisen-s01e16",
+      "gdrive_file_id": "1WZf5udT60pupvvjPlx6XEmW89x1GVU4D",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E16.mp4"
+    },
+    {
+      "series": "Jujutsu Kaisen",
+      "series_id": "jujutsu-kaisen",
+      "season": 1,
+      "episode": 17,
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E17.mp4",
+      "display_name": "Jujutsu Kaisen S01E17",
+      "episode_key": "jujutsu-kaisen-s01e17",
+      "gdrive_file_id": "10miIArBjnXQuwbPYN2lXYSvhOA-XWkbc",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E17.mp4"
+    },
+    {
+      "series": "Jujutsu Kaisen",
+      "series_id": "jujutsu-kaisen",
+      "season": 1,
+      "episode": 18,
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E18.mp4",
+      "display_name": "Jujutsu Kaisen S01E18",
+      "episode_key": "jujutsu-kaisen-s01e18",
+      "gdrive_file_id": "1Hlr80qhrSzxAxqOlIh5g6ycS8t5ZFgMF",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E18.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 19,
-      "filename": "Jujutsu Kaisen S01E19-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E19.mp4",
       "display_name": "Jujutsu Kaisen S01E19",
       "episode_key": "jujutsu-kaisen-s01e19",
-      "gdrive_file_id": "1ar3J7OJptfxFpXU0UrEDZSXS69LZmFF_",
-      "path": "Jujutsu Kaisen S01E19-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1ZY8RfKSvUGxc019EAINKA-QoYhL2h8qF",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E19.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 20,
-      "filename": "Jujutsu Kaisen S01E20-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E20.mp4",
       "display_name": "Jujutsu Kaisen S01E20",
       "episode_key": "jujutsu-kaisen-s01e20",
-      "gdrive_file_id": "1EBLgSN8dbk6hb8CmKrFdWcNblb0oAOx9",
-      "path": "Jujutsu Kaisen S01E20-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1YbfcETD5ciQMe4LBObx6sVE3ak2SM2rj",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E20.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 21,
-      "filename": "Jujutsu Kaisen S01E21-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E21.mp4",
       "display_name": "Jujutsu Kaisen S01E21",
       "episode_key": "jujutsu-kaisen-s01e21",
-      "gdrive_file_id": "1e5q7rhLWQAmIoFzbfumJwGAiZEI4xtrz",
-      "path": "Jujutsu Kaisen S01E21-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1WQSk_GYnk-NEB00cgGw40aQG9pqx02Um",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E21.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 22,
-      "filename": "JUJUTSU KAISEN S01E22-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E22.mp4",
       "display_name": "Jujutsu Kaisen S01E22",
       "episode_key": "jujutsu-kaisen-s01e22",
-      "gdrive_file_id": "1HNbL-iWVk0bu9eTAL_W_pHjex-LMrviv",
-      "path": "JUJUTSU KAISEN S01E22-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1RNo5AXyRPnSLE8gQfmi6ucg3Znzfl8oS",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E22.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 23,
-      "filename": "JUJUTSU KAISEN S01E23-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E23.mp4",
       "display_name": "Jujutsu Kaisen S01E23",
       "episode_key": "jujutsu-kaisen-s01e23",
-      "gdrive_file_id": "1ZzgeleYoPbukocLtNx4feHRO0SVW-HD8",
-      "path": "JUJUTSU KAISEN S01E23-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1S3t-5KsDOf1sUzS1qHSbfnhWMtlNgDob",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E23.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 1,
       "episode": 24,
-      "filename": "JUJUTSU KAISEN S01E24-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S01_E24.mp4",
       "display_name": "Jujutsu Kaisen S01E24",
       "episode_key": "jujutsu-kaisen-s01e24",
-      "gdrive_file_id": "1ND3iZSv5ILqMQcBTp-AvKWGxefJy-L7Y",
-      "path": "JUJUTSU KAISEN S01E24-1080p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "112t8N73VMtyGh7TrDW3CfU3O2iZHBYuI",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S01_E24.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 1,
-      "filename": "Jujutsu Kaisen-S02E01-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E01.mp4",
       "display_name": "Jujutsu Kaisen S02E01",
       "episode_key": "jujutsu-kaisen-s02e01",
-      "gdrive_file_id": "1hRUvHUC-40seWNneNTWxQDKFEsgVRXP5",
-      "path": "Jujutsu Kaisen-S02E01-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1AMRIOLQFC6FWs7zOVzLPhBjtXV10f-TX",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E01.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 2,
-      "filename": "Jujutsu Kaisen-S02E02-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E02.mp4",
       "display_name": "Jujutsu Kaisen S02E02",
       "episode_key": "jujutsu-kaisen-s02e02",
-      "gdrive_file_id": "1zZYn2UXwv5sZDhrE8gY4A8mioE-QYmQA",
-      "path": "Jujutsu Kaisen-S02E02-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1zV2raGTLa68jtHTqR5qa_wYeJKR7Nxjg",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E02.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 3,
-      "filename": "Jujutsu Kaisen-S02E03-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E03.mp4",
       "display_name": "Jujutsu Kaisen S02E03",
       "episode_key": "jujutsu-kaisen-s02e03",
-      "gdrive_file_id": "1SU7_VQ8SAMEr-FFYteQcLUWWMo8Cw3L1",
-      "path": "Jujutsu Kaisen-S02E03-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1PmA4ki8aPZqNu09F-9_XnRo_2Z4qXHsD",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E03.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 4,
-      "filename": "Jujutsu Kaisen-S02E04-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E04.mp4",
       "display_name": "Jujutsu Kaisen S02E04",
       "episode_key": "jujutsu-kaisen-s02e04",
-      "gdrive_file_id": "1Gwgz4ToPfD6GK9LXxdT9cEyxK4iMs0PZ",
-      "path": "Jujutsu Kaisen-S02E04-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1f4DHABeV3Ic3EmKzGkI7IlR5ohIJNF-F",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E04.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 5,
-      "filename": "Jujutsu Kaisen-S02E05-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E05.mp4",
       "display_name": "Jujutsu Kaisen S02E05",
       "episode_key": "jujutsu-kaisen-s02e05",
-      "gdrive_file_id": "1dwFOq6aCQVjKOCh_RsK1gHdXjzGmmKJr",
-      "path": "Jujutsu Kaisen-S02E05-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1X71kWNymqWNDrgq-p-qY7jDA1E4SToF8",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E05.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 6,
-      "filename": "Jujutsu Kaisen-S02E06-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E06.mp4",
       "display_name": "Jujutsu Kaisen S02E06",
       "episode_key": "jujutsu-kaisen-s02e06",
-      "gdrive_file_id": "1jVcyH-NRtQxhQ9GBIiZtmJA_8fHr2xb1",
-      "path": "Jujutsu Kaisen-S02E06-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1yYKe3TmqlO6Nmu2wlwsN7KsSFN7oL-24",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E06.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 7,
-      "filename": "Jujutsu Kaisen-S02E07-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E07.mp4",
       "display_name": "Jujutsu Kaisen S02E07",
       "episode_key": "jujutsu-kaisen-s02e07",
-      "gdrive_file_id": "16V5b3zfro6Zl-8Z3RRSRE9Yqv1C-MzlQ",
-      "path": "Jujutsu Kaisen-S02E07-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1fskG2leTwI3t-ZBkJZBFznSyU1OGib0F",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E07.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 8,
-      "filename": "Jujutsu Kaisen-S02E08-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E08.mp4",
       "display_name": "Jujutsu Kaisen S02E08",
       "episode_key": "jujutsu-kaisen-s02e08",
-      "gdrive_file_id": "1MNf5BTwuugZAiSAccOBUcS99YdU-89Ml",
-      "path": "Jujutsu Kaisen-S02E08-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1Hw6LumbBiJuJYZf0FZ0Ex-TLr5a-saDs",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E08.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 9,
-      "filename": "Jujutsu Kaisen-S02E09-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E09.mp4",
       "display_name": "Jujutsu Kaisen S02E09",
       "episode_key": "jujutsu-kaisen-s02e09",
-      "gdrive_file_id": "1ACD496ulPiDLQd0DKhm-4LqVMh0eVgs1",
-      "path": "Jujutsu Kaisen-S02E09-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1mtWod-fVYKXNE8g7BH-2ZGjB6k_mMsPT",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E09.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 10,
-      "filename": "Jujutsu Kaisen-S02E10-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E10.mp4",
       "display_name": "Jujutsu Kaisen S02E10",
       "episode_key": "jujutsu-kaisen-s02e10",
-      "gdrive_file_id": "15sV8019chhwccOHzMMdPxId2lTAQZwG7",
-      "path": "Jujutsu Kaisen-S02E10-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1yRqgVWWenGXDnfa0fLd-jbaToOo_IV0h",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E10.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 11,
-      "filename": "Jujutsu Kaisen-S02E11-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E11.mp4",
       "display_name": "Jujutsu Kaisen S02E11",
       "episode_key": "jujutsu-kaisen-s02e11",
-      "gdrive_file_id": "1NobwmU1_LyOnVI_gGBcPqwT3Om3ryBFM",
-      "path": "Jujutsu Kaisen-S02E11-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1wOu_2-zfEUUrydwPXV_VgFFDNP-3ThjF",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E11.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 12,
-      "filename": "Jujutsu Kaisen-S02E12-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E12.mp4",
       "display_name": "Jujutsu Kaisen S02E12",
       "episode_key": "jujutsu-kaisen-s02e12",
-      "gdrive_file_id": "1RRCQa4JbDbYyXV8AAFnwq-A7q-ezE2n6",
-      "path": "Jujutsu Kaisen-S02E12-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1KK6IaWitBwLCGY_HQWe64M27TuvyWvr8",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E12.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 13,
-      "filename": "Jujutsu Kaisen-S02E13-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E13.mp4",
       "display_name": "Jujutsu Kaisen S02E13",
       "episode_key": "jujutsu-kaisen-s02e13",
-      "gdrive_file_id": "1xDSxkjPtnXUje-nQ8IvXUXfqEb36EU4H",
-      "path": "Jujutsu Kaisen-S02E13-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "19Q39rvj49_bQCBWq7aGTs-EpjMt8AZsP",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E13.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 14,
-      "filename": "Jujutsu Kaisen-S02E14-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E14.mp4",
       "display_name": "Jujutsu Kaisen S02E14",
       "episode_key": "jujutsu-kaisen-s02e14",
-      "gdrive_file_id": "16h7BOVCP4iyfQcuCI27fnWwOclqygzMj",
-      "path": "Jujutsu Kaisen-S02E14-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1twkk5r_5WBZ6tHM4u2xndGnUFnQlTDj5",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E14.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 15,
-      "filename": "Jujutsu Kaisen-S02E15-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E15.mp4",
       "display_name": "Jujutsu Kaisen S02E15",
       "episode_key": "jujutsu-kaisen-s02e15",
-      "gdrive_file_id": "1SVcAIQhPQ7iIFuY2yXRdJ1WCcHALLE7H",
-      "path": "Jujutsu Kaisen-S02E15-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1lHDIkZnzje4AOFfWU7DqfKk3s-ibsZpC",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E15.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 16,
-      "filename": "Jujutsu Kaisen-S02E16-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E16.mp4",
       "display_name": "Jujutsu Kaisen S02E16",
       "episode_key": "jujutsu-kaisen-s02e16",
-      "gdrive_file_id": "1n0mo5Z3yr361vjLEQWvZJBpfSCqemvX5",
-      "path": "Jujutsu Kaisen-S02E16-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1t6u60enhA2jUdwW9DCsoohqanEXKxz7c",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E16.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 17,
-      "filename": "Jujutsu Kaisen-S02E17-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E17.mp4",
       "display_name": "Jujutsu Kaisen S02E17",
       "episode_key": "jujutsu-kaisen-s02e17",
-      "gdrive_file_id": "1HyFw7etOynh7nRFP3BMYR6v8tl-Zd9pL",
-      "path": "Jujutsu Kaisen-S02E17-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1h05g_Fb9J2w6M8pH3gzuJzBfp-B7ql-E",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E17.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 18,
-      "filename": "Jujutsu Kaisen-S02E18-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E18.mp4",
       "display_name": "Jujutsu Kaisen S02E18",
       "episode_key": "jujutsu-kaisen-s02e18",
-      "gdrive_file_id": "1Lsa3hxJM3rfTPzzZBVoB1PS42YpeqrCP",
-      "path": "Jujutsu Kaisen-S02E18-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1dgggKdtABbT-b2MnFcoHZYpqONUhTl-3",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E18.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 19,
-      "filename": "Jujutsu Kaisen-S02E19-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E19.mp4",
       "display_name": "Jujutsu Kaisen S02E19",
       "episode_key": "jujutsu-kaisen-s02e19",
-      "gdrive_file_id": "1jrsq3qxFgz3RX8JE-Mt-wFThnPrvDD_j",
-      "path": "Jujutsu Kaisen-S02E19-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1eKqKXJ2jgXM3gJ5ZiD3K1vUwxhl6VIpP",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E19.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 20,
-      "filename": "Jujutsu Kaisen-S02E20-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E20.mp4",
       "display_name": "Jujutsu Kaisen S02E20",
       "episode_key": "jujutsu-kaisen-s02e20",
-      "gdrive_file_id": "1OpqTj4hfpUH08dNWuWU-zEuB_e_H4vmD",
-      "path": "Jujutsu Kaisen-S02E20-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1_PTJMCh5hylrXrVSZMnTQmwY9jCH90yE",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E20.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 21,
-      "filename": "Jujutsu Kaisen-S02E21-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E21.mp4",
       "display_name": "Jujutsu Kaisen S02E21",
       "episode_key": "jujutsu-kaisen-s02e21",
-      "gdrive_file_id": "1OUCmmHn9FIt9zpqXhJqfT2IPc-YxGYKr",
-      "path": "Jujutsu Kaisen-S02E21-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1nyFfUkox0Lp919g84wDAOh_j9VfFjHT4",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E21.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 22,
-      "filename": "Jujutsu Kaisen-S02E22-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E22.mp4",
       "display_name": "Jujutsu Kaisen S02E22",
       "episode_key": "jujutsu-kaisen-s02e22",
-      "gdrive_file_id": "14D2_jrYxlBxC_Nf5JZeVWtE2DgFYwzzr",
-      "path": "Jujutsu Kaisen-S02E22-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "1c6OC1r0UPXsZe_tqjB5ADgW0y1S0SkyY",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E22.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 2,
       "episode": 23,
-      "filename": "Jujutsu Kaisen-S02E23-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S02_E23.mp4",
       "display_name": "Jujutsu Kaisen S02E23",
       "episode_key": "jujutsu-kaisen-s02e23",
-      "gdrive_file_id": "1VanZw9p9i8_vCmEMzYLjOy_0XWz109FM",
-      "path": "Jujutsu Kaisen-S02E23-720p-[HIN-ENG-JAP]-PIKAHD.COM.mkv"
+      "gdrive_file_id": "13XbluVRWAGT1x9KyHNDJI_JY0cdGtTrg",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S02_E23.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 1,
-      "filename": "Jujutsu_Kaisen_S03E01_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E01.mp4",
       "display_name": "Jujutsu Kaisen S03E01",
       "episode_key": "jujutsu-kaisen-s03e01",
-      "gdrive_file_id": "12tnk5qSNk5Ae8AR6XWdZ3ZlMGkmERjuk",
-      "path": "Jujutsu_Kaisen_S03E01_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1CcpRn6zaH5s0WouRdvh6JZ9vl6p-pWtk",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E01.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 2,
-      "filename": "Jujutsu_Kaisen_S03E02_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E02.mp4",
       "display_name": "Jujutsu Kaisen S03E02",
       "episode_key": "jujutsu-kaisen-s03e02",
-      "gdrive_file_id": "121ccnTnlR8a_OkRCnc9Lq5Y84XatSML_",
-      "path": "Jujutsu_Kaisen_S03E02_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1fk9YTqwtbK0jMyGWYWyaJ9pMMrr8vSci",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E02.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 3,
-      "filename": "Jujutsu_Kaisen_S03E03_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E03.mp4",
       "display_name": "Jujutsu Kaisen S03E03",
       "episode_key": "jujutsu-kaisen-s03e03",
-      "gdrive_file_id": "1iJo_EZg_UYyA3YViPn2rZt2CvVhGXupD",
-      "path": "Jujutsu_Kaisen_S03E03_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1MtD9RAJQY-JVlZxbj-J5cGqoRq7J4Y0M",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E03.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 4,
-      "filename": "Jujutsu_Kaisen_S03E04_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E04.mp4",
       "display_name": "Jujutsu Kaisen S03E04",
       "episode_key": "jujutsu-kaisen-s03e04",
-      "gdrive_file_id": "1kJZdIizQubErE8-aSrdWmqLl6WLZM0z6",
-      "path": "Jujutsu_Kaisen_S03E04_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1CHd7AfIebVWo-vswz5rzRl5oVVcMlnU1",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E04.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 5,
-      "filename": "Jujutsu_Kaisen_S03E05_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E05.mp4",
       "display_name": "Jujutsu Kaisen S03E05",
       "episode_key": "jujutsu-kaisen-s03e05",
-      "gdrive_file_id": "13kr2v6bGH6DX4EmUiUfc9r5WLXKiKmNI",
-      "path": "Jujutsu_Kaisen_S03E05_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1Cm9pp4xF9dTRl09bBywLNxE29a8coHzC",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E05.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 6,
-      "filename": "Jujutsu_Kaisen_S03E06_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E06.mp4",
       "display_name": "Jujutsu Kaisen S03E06",
       "episode_key": "jujutsu-kaisen-s03e06",
-      "gdrive_file_id": "1hHpwLtJ5-HPfVOpZOSf1tcaMAhRKodii",
-      "path": "Jujutsu_Kaisen_S03E06_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1T5XN6QijSyMxjahDBbXCF5DH0_X1xs8m",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E06.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 7,
-      "filename": "Jujutsu_Kaisen_S03E07_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E07.mp4",
       "display_name": "Jujutsu Kaisen S03E07",
       "episode_key": "jujutsu-kaisen-s03e07",
-      "gdrive_file_id": "11VxGjbKjrmEwY8FUEdXpp-Gcfn-a-9YQ",
-      "path": "Jujutsu_Kaisen_S03E07_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1QufMAmqL_FSL_wnktBY6d1mKa5ZqeteA",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E07.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 8,
-      "filename": "Jujutsu_Kaisen_S03E08_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E08.mp4",
       "display_name": "Jujutsu Kaisen S03E08",
       "episode_key": "jujutsu-kaisen-s03e08",
-      "gdrive_file_id": "1E_6KaTgCafULc1qZuP1oiwAH-QXiUjiX",
-      "path": "Jujutsu_Kaisen_S03E08_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1sGkXaoRyarNreRse6KbCO5aBIFrOSK5k",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E08.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 9,
-      "filename": "Jujutsu_Kaisen_S03E09_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E09.mp4",
       "display_name": "Jujutsu Kaisen S03E09",
       "episode_key": "jujutsu-kaisen-s03e09",
-      "gdrive_file_id": "1EdEK72lPWCM5LMoAeE0hfOS0Aam9AZt3",
-      "path": "Jujutsu_Kaisen_S03E09_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1qfWZma2EWWo4MCTWCyD8Nu3etOzye378",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E09.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 10,
-      "filename": "Jujutsu_Kaisen_S03E10_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E10.mp4",
       "display_name": "Jujutsu Kaisen S03E10",
       "episode_key": "jujutsu-kaisen-s03e10",
-      "gdrive_file_id": "1T7_ZctEAD1NR4AlT-Hiz2-byIex3s8Cn",
-      "path": "Jujutsu_Kaisen_S03E10_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1KP_LeXaoV49VsLA74vSFzgBIf6oUMG4z",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E10.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 11,
-      "filename": "Jujutsu_Kaisen_S03E11_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E11.mp4",
       "display_name": "Jujutsu Kaisen S03E11",
       "episode_key": "jujutsu-kaisen-s03e11",
-      "gdrive_file_id": "1sg3m3najwSqgqR1FU10Ogil47X-LquWc",
-      "path": "Jujutsu_Kaisen_S03E11_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1jJQtqo393cZjlNP19XGnMf_nYdxMlTn9",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E11.mp4"
     },
     {
       "series": "Jujutsu Kaisen",
       "series_id": "jujutsu-kaisen",
       "season": 3,
       "episode": 12,
-      "filename": "Jujutsu_Kaisen_S03E12_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv",
+      "filename": "Jujutsu_Kaisen_[English]_1080P_S03_E12.mp4",
       "display_name": "Jujutsu Kaisen S03E12",
       "episode_key": "jujutsu-kaisen-s03e12",
-      "gdrive_file_id": "1B2ZEHJVbO_ifjPty79XV12hpw_9lD_Hc",
-      "path": "Jujutsu_Kaisen_S03E12_1080p_HEVC-[HIN-ENG-JAP]-PIKAHD.EU.mkv"
+      "gdrive_file_id": "1AY1i0b_GhZgZ9y1Uh6UYhVh0nLMJUnNd",
+      "path": "Jujutsu_Kaisen_[English]_1080P_S03_E12.mp4"
     },
     {
       "series": "The Avengers",
