@@ -668,6 +668,24 @@
       "url": "https://youtube.com/shorts/NjoP4jFIaNg",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2026-12-19T01:23:47Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-fearsome-womb",
+      "part": 1,
+      "is_full_video": false,
+      "video_id": "Evcz_zUMCas",
+      "url": "https://youtube.com/shorts/Evcz_zUMCas",
+      "title": "Climax Strike | Story Recap Explanation Part 1 #shorts",
+      "uploaded_at": "2026-12-22T03:26:50Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-fearsome-womb",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "UPSvRUAVRlM",
+      "url": "https://youtu.be/UPSvRUAVRlM",
+      "title": "Jujutsu Kaisen - Fearsome Womb Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2026-12-22T03:27:14Z"
     }
   ],
   "last_updated": "2026-12-19T01:23:50Z",
@@ -686,9 +704,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "Yi64pNmJDGI",
-    "total_views": 989,
-    "timestamp": "2026-12-19T01:23:33.265184+00:00",
-    "hourly_velocity": 41
+    "video_id": "NjoP4jFIaNg",
+    "total_views": 1195,
+    "timestamp": "2026-12-22T03:26:35.507843+00:00",
+    "hourly_velocity": 16
   }
 }
