@@ -714,6 +714,15 @@
       "url": "https://youtube.com/shorts/TGfasQ3vf2k",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2026-12-25T02:38:51Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-vs-mahito",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "cD4PUENCA4U",
+      "url": "https://youtu.be/cD4PUENCA4U",
+      "title": "Jujutsu Kaisen - Vs. Mahito Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2026-12-25T03:50:01Z"
     }
   ],
   "last_updated": "2026-12-25T02:38:54Z",
@@ -733,9 +742,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "c-COcaZADtI",
-    "total_views": 335,
-    "timestamp": "2026-12-25T02:38:37.188394+00:00",
-    "hourly_velocity": 13
+    "video_id": "TGfasQ3vf2k",
+    "total_views": 60,
+    "timestamp": "2026-12-25T03:49:43.158142+00:00",
+    "hourly_velocity": 50
   }
 }
