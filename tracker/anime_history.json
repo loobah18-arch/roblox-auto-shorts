@@ -66,7 +66,8 @@
     "demon-slayer-final-selection",
     "demon-slayer-first-mission",
     "demon-slayer-asakusa",
-    "demon-slayer-tsuzumi-mansion"
+    "demon-slayer-tsuzumi-mansion",
+    "jujutsu-kaisen-fearsome-womb"
   ],
   "uploaded_parts": [
     {
@@ -704,9 +705,18 @@
       "url": "https://youtube.com/shorts/c-COcaZADtI",
       "title": "Climax Strike | Story Recap Explanation Part 3 #shorts",
       "uploaded_at": "2026-12-24T02:39:02Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-fearsome-womb",
+      "part": 4,
+      "is_full_video": false,
+      "video_id": "TGfasQ3vf2k",
+      "url": "https://youtube.com/shorts/TGfasQ3vf2k",
+      "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
+      "uploaded_at": "2026-12-25T02:38:51Z"
     }
   ],
-  "last_updated": "2026-12-19T01:23:50Z",
+  "last_updated": "2026-12-25T02:38:54Z",
   "active_episode": null,
   "completed_arcs": [
     "demon-slayer-mount-natagumo",
@@ -718,13 +728,14 @@
     "demon-slayer-final-selection",
     "demon-slayer-first-mission",
     "demon-slayer-asakusa",
-    "demon-slayer-tsuzumi-mansion"
+    "demon-slayer-tsuzumi-mansion",
+    "jujutsu-kaisen-fearsome-womb"
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "u_m7GodCJvQ",
-    "total_views": 718,
-    "timestamp": "2026-12-24T02:38:48.500181+00:00",
-    "hourly_velocity": 29
+    "video_id": "c-COcaZADtI",
+    "total_views": 335,
+    "timestamp": "2026-12-25T02:38:37.188394+00:00",
+    "hourly_velocity": 13
   }
 }
