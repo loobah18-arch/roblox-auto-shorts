@@ -760,6 +760,15 @@
       "url": "https://youtube.com/shorts/yugJUUn8MPM",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2026-12-29T05:02:43Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-kyoto-goodwill",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "qsviwPNXnkE",
+      "url": "https://youtu.be/qsviwPNXnkE",
+      "title": "Jujutsu Kaisen - Kyoto Goodwill Event Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2026-12-29T05:59:37Z"
     }
   ],
   "last_updated": "2026-12-29T05:02:46Z",
@@ -780,9 +789,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "2q6y3N4ekEg",
-    "total_views": 45,
-    "timestamp": "2026-12-29T05:02:29.313615+00:00",
-    "hourly_velocity": 1
+    "video_id": "yugJUUn8MPM",
+    "total_views": 2,
+    "timestamp": "2026-12-29T05:59:15.688653+00:00",
+    "hourly_velocity": 2
   }
 }
