@@ -806,6 +806,15 @@
       "url": "https://youtube.com/shorts/Uu4-MFdJnf0",
       "title": "Climax Strike | Story Recap Explanation Part 4 #shorts",
       "uploaded_at": "2027-01-02T03:26:37Z"
+    },
+    {
+      "episode_key": "jujutsu-kaisen-death-painting",
+      "part": null,
+      "is_full_video": true,
+      "video_id": "w2NPit_Z1NA",
+      "url": "https://youtu.be/w2NPit_Z1NA",
+      "title": "Jujutsu Kaisen - Death Painting Arc Full Story Recap & Explanation | Complete Arc",
+      "uploaded_at": "2027-01-02T03:46:25Z"
     }
   ],
   "last_updated": "2027-01-02T03:26:40Z",
@@ -827,9 +836,9 @@
   ],
   "active_arc": null,
   "last_velocity_snapshot": {
-    "video_id": "xc_sDUT3_Hc",
-    "total_views": 25,
-    "timestamp": "2027-01-02T03:26:22.945220+00:00",
-    "hourly_velocity": 1
+    "video_id": "Uu4-MFdJnf0",
+    "total_views": 2,
+    "timestamp": "2027-01-02T03:46:10.904192+00:00",
+    "hourly_velocity": 6
   }
 }
